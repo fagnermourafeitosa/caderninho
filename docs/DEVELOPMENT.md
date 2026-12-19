@@ -105,6 +105,8 @@ Diagrams use **Excalifont**, Excalidraw's handwriting font, bundled in `src/rend
 npm run package
 ```
 
+The package leaves out `onnxruntime-web` (the Node build of `@huggingface/transformers` inlines what it needs and loads `onnxruntime-node`) and the Linux and Windows binaries of `onnxruntime-node`, which keeps the app near 450 MB instead of about 800 MB.
+
 See [Installing on macOS](INSTALLATION.md) to copy and open the generated app.
 
 ## Update the README images
