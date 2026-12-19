@@ -3,7 +3,7 @@
 - **Specification ID**: 018
 - **Date**: 2026-12-19
 - **Slug**: board-symbols
-- **Status**: Waiting Approve
+- **Status**: Implemented
 - **Owner**: Boards bounded context, renderer side (`src/renderer/boards/symbols/`)
 - **Related Specification**: [007 — Boards](007-2026-10-06-boards.md)
 
@@ -217,3 +217,4 @@ stateDiagram-v2
 - **Verification**: `npm test` (309 pass), `node --check` on every changed `.js`/`.cjs`, `electron tests/smoke/run.cjs --boards-only` (BOARDS_SMOKE_OK), `npm run package` and a start of the packaged app.
 - **Review follow-up (2026-12-19)**: the tool's transitions moved to the pure `domain/symbol-tool-state.js` (unit-tested; switching to another tool now disarms a chosen symbol); every opening, including `M` while the popover is open, refocuses the search; the rail button announces `aria-haspopup="dialog"` and `aria-expanded` instead of `aria-pressed`; `symbolLayout` no longer takes the unused `labelHeight`. Verification: `npm test` (314 pass), `node --check`, boards smoke passing 3 of 4 runs (one run failed in the pre-existing close-with-pending-save step; see below).
 - **Open observation**: in one boards smoke run, `closeWithPendingSave` (spec 007) failed after the symbol scenario; its message was not captured. It did not reproduce in the next 12 runs (6 of them in series with full logs kept), so no cause is recorded and no fix was made.
+- Approved by the user on 2026-12-19.

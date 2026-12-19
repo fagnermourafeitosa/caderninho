@@ -3,7 +3,7 @@
 - **Specification ID**: 019
 - **Date**: 2026-12-19
 - **Slug**: rail-shape-group
-- **Status**: Waiting Approve
+- **Status**: Implemented
 - **Owner**: Boards bounded context, renderer side (`src/renderer/boards/canvas/`)
 - **Related Specification**: [007 — Boards](007-2026-10-06-boards.md), [018 — Board Symbols](018-2026-12-19-board-symbols.md)
 
@@ -155,3 +155,4 @@ stateDiagram-v2
 - **Verification**: `npm test` (317 pass), `node --check` on changed `.js`/`.cjs`, boards smoke passing on 3 runs after the change.
 - **Review follow-up**: `useDismiss` defaults `keepOpen` to a module-level `NEVER`, so the shape menu no longer resubscribes its window listeners on every render; the chevron gets an invisible `::before` hit area of 24×24 px (WCAG 2.5.8) without changing its drawing.
 - **Smoke under load**: right after the follow-up, 4 boards smoke runs failed at different timing-bound steps (save wait, element count, symbol search, arrow binding). The same files then passed 2 + 2 + 3 runs, with each change isolated and both restored, so the failures point to machine load (load average about 3), not to the change.
+- Approved by the user on 2026-12-19.
