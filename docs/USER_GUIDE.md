@@ -99,9 +99,11 @@ Mudar a data ou o horário desativa o agendamento anterior até você clicar em 
 
 ### Quadros
 
-**Novo quadro** abre um papel pontilhado sem fim, com o título, as categorias e o caderno no topo, como numa nota. O trilho à esquerda tem as ferramentas e os atalhos: Seleção (V), Mão (H), Retângulo (R), Losango (D), Elipse (O), Seta (A), Linha (L), Lápis (P), Texto (T), Post-it (N), Imagem (9), Frame (F) e Borracha (E).
+**Novo quadro** abre um papel pontilhado sem fim, com o título, as categorias e o caderno no topo, como numa nota. O trilho à esquerda tem as ferramentas e os atalhos: Seleção (V), Mão (H), Formas (Retângulo R, Losango D, Elipse O), Seta (A), Linha (L), Lápis (P), Texto (T), Post-it (N), Símbolos (M), Imagem (9), Frame (F) e Borracha (E).
 
+- **Formas**: um botão só para retângulo, losango e elipse. O clique usa a última forma; a setinha no canto abre o menu para trocar. R, D e O continuam funcionando, e o botão acompanha.
 - **Post-it**: tecle N (ou clique no post-it do trilho) e clique no papel. O post-it aparece pronto para escrever.
+- **Símbolos**: tecle M (ou clique em Símbolos no trilho) para abrir a biblioteca de modelagem de sistemas: usuário, navegador, serviço, banco de dados, fila, tópico, provedor de identidade, agente e logos como Kafka, Redis, Keycloak, Anthropic, MCP, Go, Python e TypeScript, organizados por categoria. Digite para buscar, escolha um e clique no papel. O símbolo entra em tinta, com um rótulo embaixo que você pode editar; os dois andam juntos.
 - **Setas** que começam ou terminam numa forma ficam presas a ela e acompanham quando você move a forma.
 - **Barra de contexto**: ao selecionar algo, uma barra aparece acima da seleção com cor, traço, espessura, estilo da linha, traço à mão, texto, camadas, duplicar e apagar. Com vários elementos, ela alinha, agrupa e envolve tudo num frame.
 - **Imagens**: cole, arraste para o papel ou use a ferramenta Imagem.

@@ -30,8 +30,8 @@
       await until(() => document.querySelector('.board-canvas .excalidraw') && !document.querySelector('.notebook.turning') && document.activeElement?.id === 'note-title', 'Excalidraw montado e página virada');
       assert(currentNote().type === 'boards' && document.querySelector('#note-title') && document.querySelector('#category-badges') && document.querySelector('#note-notebook'), 'Cabeçalho igual ao das notas');
       const tools = [...document.querySelectorAll('.board-rail [data-tool]')];
-      assert(tools.map(tool => tool.dataset.tool).join() === 'selection,hand,rectangle,diamond,ellipse,arrow,line,freedraw,text,postit,image,frame,eraser', 'Ferramentas do trilho: ' + tools.map(tool => tool.dataset.tool));
-      assert(tools.map(tool => tool.querySelector('small').textContent).join('') === 'VHRDOALPTN9FE', 'Atalhos do trilho');
+      assert(tools.map(tool => tool.dataset.tool).join() === 'selection,hand,rectangle,arrow,line,freedraw,text,postit,symbols,image,frame,eraser', 'Ferramentas do trilho: ' + tools.map(tool => tool.dataset.tool));
+      assert(tools.map(tool => tool.querySelector('small').textContent).join('') === 'VHRALPTNM9FE', 'Atalhos do trilho');
       assert(document.querySelectorAll('.board-rail hr').length === 3, 'Três separadores no trilho');
       assert(document.querySelector('.board-rail [data-tool=selection]').classList.contains('active'), 'Seleção ativa');
       assert(text('.board-count') === '0 elementos', 'Contagem de elementos');
@@ -45,7 +45,7 @@
     activeTool: () => document.querySelector('.board-rail .active')?.dataset.tool,
     // Clicking each rail button activates it (the image tool opens a native picker, checked separately).
     async railClicks() {
-      for (const tool of ['hand', 'rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'freedraw', 'text', 'postit', 'frame', 'eraser', 'selection']) {
+      for (const tool of ['hand', 'rectangle', 'arrow', 'line', 'freedraw', 'text', 'postit', 'frame', 'eraser', 'selection']) {
         document.querySelector(`.board-rail [data-tool=${tool}]`).click();
         await until(() => document.querySelector('.board-rail .active')?.dataset.tool === tool, 'ferramenta ' + tool);
       }
@@ -135,7 +135,7 @@
     async exitButton() { document.querySelector('#board-exit-fullscreen').click(); await wait(150); return true; },
     // Every visible text in the canvas chrome must be Portuguese (or a number).
     visibleEnglish() {
-      const allowed = /^(\d+%?|\d+ elementos?|[VHRDOALPTN9FE]|esc|Sair da tela cheia|Frame|Roteiro)$/;
+      const allowed = /^(\d+%?|\d+ elementos?|[VHRDOALPTNM9FE]|esc|Sair da tela cheia|Frame|Roteiro)$/;
       const shown = node => node.checkVisibility({ visibilityProperty: true, opacityProperty: true });
       const texts = [...document.querySelectorAll('.board-canvas *:not(canvas)')].filter(node => node.childElementCount === 0 && shown(node) && node.textContent.trim()).map(node => node.textContent.trim());
       return texts.filter(value => !allowed.test(value) && !/[áéíóúãõçÀ-ú]|^(Opacidade|Renomear|Exportar PNG|Agrupar|Em frame|M|P|G|XG|Normal|Código|À mão)/.test(value));
@@ -149,6 +149,46 @@
       await wait(300);
       assert(document.querySelector('#board-host .board-canvas .excalidraw'), 'Quadro aberto pela busca sumiu');
       return currentNote().id;
+    },
+    // Symbol library (spec 018): popover from the rail or M, search, choose, then a canvas press drops it.
+    symbolsOpen: () => Boolean(document.querySelector('.board-symbols')),
+    symbolsFocused: () => document.activeElement === document.querySelector('.board-symbols input[type=search]'),
+    symbolIds: () => [...document.querySelectorAll('.board-symbols [data-symbol]')].map(button => button.dataset.symbol),
+    symbolCategories: () => [...document.querySelectorAll('.board-symbols h3')].map(node => node.textContent.trim()),
+    async railSymbols() {
+      const button = document.querySelector('.board-rail [data-tool=symbols]');
+      assert(button.getAttribute('aria-haspopup') === 'dialog' && button.getAttribute('aria-expanded') === 'false' && !button.hasAttribute('aria-pressed'), 'Botão Símbolos deve anunciar um popover fechado');
+      button.click(); await until(() => document.querySelector('.board-symbols'), 'popover de símbolos');
+      assert(button.getAttribute('aria-expanded') === 'true' && window.boardSteps.symbolsFocused(), 'Popover aberto pelo trilho deve marcar aria-expanded e focar a busca');
+      return true;
+    },
+    async chooseSymbol(id) {
+      const button = document.querySelector(`.board-symbols [data-symbol="${id}"]`);
+      assert(button && button.querySelector('img'), 'Símbolo ausente no popover: ' + id);
+      button.click(); await until(() => !document.querySelector('.board-symbols'), 'popover fechou ao escolher');
+      return window.boardSteps.activeTool();
+    },
+    // Shape group (spec 019): one button, the chevron menu switches shape and the button remembers it.
+    groupButton: () => { const button = document.querySelector('.board-rail [data-group=shapes]'); return { tool: button.dataset.tool, key: button.querySelector('small').textContent, active: button.classList.contains('active') }; },
+    async shapeMenu() {
+      const chevron = document.querySelector('.board-rail [data-group-menu=shapes]');
+      assert(chevron.getAttribute('aria-haspopup') === 'menu' && chevron.getAttribute('aria-expanded') === 'false', 'Seta do grupo deve anunciar um menu fechado');
+      chevron.click(); await until(() => document.querySelector('.board-rail-menu'), 'menu de formas');
+      const items = [...document.querySelectorAll('.board-rail-menu [role=menuitemradio]')];
+      assert(items.map(item => item.textContent.trim()).join() === 'Retângulo,Losango,Elipse', 'Itens do menu de formas: ' + items.map(item => item.textContent));
+      assert(chevron.getAttribute('aria-expanded') === 'true', 'Menu aberto deve marcar aria-expanded');
+      items[1].click();
+      await until(() => !document.querySelector('.board-rail-menu') && window.boardSteps.activeTool() === 'diamond', 'Losango escolhido no menu');
+      document.querySelector('.board-rail [data-tool=selection]').click();
+      await until(() => window.boardSteps.activeTool() === 'selection', 'seleção');
+      const button = document.querySelector('.board-rail [data-group=shapes]');
+      assert(button.dataset.tool === 'diamond' && button.querySelector('small').textContent === 'D', 'Botão do grupo deve lembrar o losango');
+      button.click(); await until(() => window.boardSteps.activeTool() === 'diamond', 'clique no grupo reativa o losango');
+      chevron.click(); await until(() => document.querySelector('.board-rail-menu'), 'menu de formas de novo');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await until(() => !document.querySelector('.board-rail-menu'), 'Esc fecha o menu de formas');
+      document.querySelector('.board-rail [data-tool=selection]').click();
+      return true;
     },
     async leaveToNotes() { document.querySelector('[data-view=notes]').click(); await wait(400); return !document.querySelector('.board-canvas'); },
     async elementCount(expected) {

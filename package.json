@@ -21,7 +21,8 @@
     "esbuild": "0.28.2",
     "mermaid": "12.1.0",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "simple-icons": "16.41.0"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.0"

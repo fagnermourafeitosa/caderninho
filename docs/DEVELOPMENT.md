@@ -57,7 +57,7 @@ To validate only Mermaid diagram blocks (editor, undo, clipboard and PDF):
 npm run test:app -- --diagram-only
 ```
 
-To validate only boards (spec 007): index, tool rail, post-it, contextual bar per selection, arrow binding, images by paste and drop, undo/redo, full screen, search, PNG/SVG export, no network requests, and a window close that waits for the pending board save. It runs at 1280×860, the size of the reference images, and ends by closing the window:
+To validate only boards (spec 007): index, tool rail, post-it, symbol library, contextual bar per selection, arrow binding, images by paste and drop, undo/redo, full screen, search, PNG/SVG export, no network requests, and a window close that waits for the pending board save. It runs at 1280×860, the size of the reference images, and ends by closing the window:
 
 ```sh
 npm run test:app -- --boards-only
@@ -91,7 +91,7 @@ The smoke runner also works on Linux under a virtual display (`xvfb-run -a npx e
 
 ## Boards (Excalidraw)
 
-`@excalidraw/excalidraw` 0.18.1, `react`/`react-dom` 19.3.0 and `esbuild` are pinned dev dependencies. `scripts/vendor-excalidraw.cjs` bundles the board UI (`src/renderer/boards/canvas/`) with Excalidraw and React into `src/renderer/vendor/excalidraw/board.js` and copies Excalidraw's stylesheet and fonts next to it (git-ignored). It runs before `npm start`, `npm run test:app` and `npm run package`. The page loads the bundle the first time a board opens. Excalidraw is never patched: the board customises it only through props, its imperative API, CSS and its own keyboard bindings and (hidden) properties panel, which the contextual bar drives. Pure board logic (bar content and placement, style patches, post-it defaults, grid, autosave timing) is unit-tested in `tests/board-ui.test.cjs`; the main-process context in `tests/boards*.test.cjs`.
+`@excalidraw/excalidraw` 0.18.1, `react`/`react-dom` 19.3.0 and `esbuild` are pinned dev dependencies. `scripts/vendor-excalidraw.cjs` bundles the board UI (`src/renderer/boards/canvas/`) with Excalidraw and React into `src/renderer/vendor/excalidraw/board.js` and copies Excalidraw's stylesheet and fonts next to it (git-ignored). It runs before `npm start`, `npm run test:app` and `npm run package`. The page loads the bundle the first time a board opens. Excalidraw is never patched: the board customises it only through props, its imperative API, CSS and its own keyboard bindings and (hidden) properties panel, which the contextual bar drives. The symbol library (spec 018) lives in `src/renderer/boards/symbols/`: `domain/catalog.js` lists every symbol (one entry each; `brand` is a simple-icons slug, `glyph` an entry of `domain/glyphs.js`). `scripts/brand-icons-plugin.cjs` resolves the virtual module `caderninho:brand-icons` during the bundle build with only the catalog's simple-icons paths (`simple-icons` is a pinned dev dependency), and fails the build when a slug does not exist. Symbol logic (catalog integrity, search, layout, SVG, build plugin) is unit-tested in `tests/board-symbols.test.cjs`. Pure board logic (the rail model with its tool groups, bar content and placement, style patches, post-it defaults, grid, autosave timing) is unit-tested in `tests/board-ui.test.cjs`; the main-process context in `tests/boards*.test.cjs`.
 
 ## Mermaid diagrams
 

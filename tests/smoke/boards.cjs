@@ -240,7 +240,9 @@ async function runBoardsSmoke(win, smokeScript) {
   for (const [letter, tool] of [['h', 'hand'], ['r', 'rectangle'], ['d', 'diamond'], ['o', 'ellipse'], ['a', 'arrow'], ['l', 'line'], ['p', 'freedraw'], ['t', 'text'], ['n', 'postit'], ['f', 'frame'], ['e', 'eraser'], ['v', 'selection']]) {
     await key(letter);
     if (await step('activeTool') !== tool) throw new Error(`Atalho ${letter} não ativou ${tool}: ${await step('activeTool')}`);
+    if (['r', 'd', 'o'].includes(letter)) { const group = await step('groupButton'); if (group.tool !== tool || group.key !== letter.toUpperCase() || !group.active) throw new Error(`Botão Formas não acompanhou o atalho ${letter}: ` + JSON.stringify(group)); }
   }
+  await step('shapeMenu');
   // N then a press on the canvas drops a post-it already in text editing, with ink text.
   await key('n');
   await click({ x: x + 120, y: y - 120 });
@@ -263,12 +265,48 @@ async function runBoardsSmoke(win, smokeScript) {
   await step('indexWithThumbnail', board.noteId, 'Cafe · levar · Roteiro');
   fs.mkdirSync(path.join(ROOT, 'artifacts'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'artifacts', 'quadro-indice.png'), (await win.webContents.capturePage()).toPNG());
+  await symbolScenario({ board, step, key, click, x, y });
   if (external.length) throw new Error('O quadro acessou a rede: ' + external.join(', '));
   const errors = await run('window.smokeErrors');
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('BOARDS_SMOKE_OK', JSON.stringify({ noteId: board.noteId }));
   await closeWithPendingSave(win, { step, key, drag, click, x, y, noteId: board.noteId });
 }
+
+// Symbol library (spec 018): M opens the popover with search focused, Esc closes it, a chosen symbol lands
+// where the canvas is pressed as a grouped 64×64 image and editable label, saved with its file and found by search.
+async function symbolScenario({ board, step, key, click, x, y }) {
+  await step('reopen', board.noteId);
+  await click({ x: x + 300, y: y + 220 });
+  await key('m');
+  if (!await step('symbolsOpen') || !await step('symbolsFocused')) throw new Error('M não abriu os símbolos com a busca em foco');
+  const categories = await step('symbolCategories');
+  if (!same(categories, ['Pessoas e clientes', 'Serviços', 'Dados', 'Mensageria', 'Identidade', 'IA', 'Linguagens', 'Infraestrutura'])) throw new Error('Categorias dos símbolos: ' + categories);
+  for (const letter of 'kafka') await key(letter);
+  const found = await step('symbolIds');
+  if (!same(found, ['kafka'])) throw new Error('Busca de símbolos por kafka: ' + found);
+  await key('Escape');
+  if (await step('symbolsOpen')) throw new Error('Esc não fechou os símbolos');
+  await step('railSymbols');
+  if (await step('chooseSymbol', 'database') !== 'symbols') throw new Error('Escolher um símbolo não armou a ferramenta');
+  const before = await step('count');
+  await click({ x: x - 250, y: y + 160 });
+  await step('elementCount', before + 2);
+  if (await step('activeTool') !== 'selection') throw new Error('Depois de soltar o símbolo a ferramenta deve voltar à seleção');
+  await step('flush');
+  const scene = liveScene(board.noteId);
+  const image = scene.find(element => element.type === 'image' && element.fileId === 'symbol-database-v1');
+  const label = image && scene.find(element => element.type === 'text' && element.originalText === 'Banco de dados');
+  if (!image || !label) throw new Error('Símbolo não foi salvo: ' + JSON.stringify(scene.map(element => element.type)));
+  if (image.width !== 64 || image.height !== 64 || !image.groupIds.length || !same(image.groupIds, label.groupIds)) throw new Error('Ícone e rótulo devem ser 64×64 e agrupados: ' + JSON.stringify({ size: [image.width, image.height], groups: [image.groupIds, label.groupIds] }));
+  if (label.strokeColor !== '#303025' || label.fontSize !== 16 || Math.abs((label.x + label.width / 2) - (image.x + 32)) > 1 || label.y <= image.y + 64) throw new Error('Rótulo fora do lugar ou fora da tinta: ' + JSON.stringify(label));
+  if (!JSON.parse(savedBoard(board.noteId).row.scene).elements.length || !(await waitFiles(board.noteId))) throw new Error('Arquivo do símbolo não foi anexado ao quadro');
+  await step('stateHasText', board.noteId, 'Banco de dados');
+  if (await step('search', 'Banco de dados') !== board.noteId) throw new Error('Busca pelo rótulo do símbolo não abriu o quadro');
+}
+
+const waitFiles = async noteId => { for (let i = 0; i < 20; i++) { if (symbolFiles(noteId)) return true; await wait(100); } return false; };
+const symbolFiles = noteId => { const store = new Store(app.getPath('userData')); try { return store.db.prepare("SELECT count(*) AS n FROM board_files WHERE note_id=? AND file_id='symbol-database-v1'").get(noteId).n; } finally { store.close(); } };
 
 // Draw, then close the window at once: the close waits for the board save, which lands in SQLite.
 async function closeWithPendingSave(win, { step, key, drag, click, x, y, noteId }) {

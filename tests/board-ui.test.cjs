@@ -224,3 +224,26 @@ test('a board opens without the deleted elements of earlier sessions', () => {
   const scene = { elements: [el('a', 'text'), el('b', 'rectangle', { isDeleted: true })], viewport: { scrollX: 0, scrollY: 0, zoom: 1 } };
   assert.deepEqual(loadableScene(scene).elements.map(element => element.id), ['a']);
 });
+
+const { RAIL, groupOf, currentMember, railTools } = require('../src/renderer/boards/canvas/rail-model.js');
+
+test('every rail tool appears once and the shapes group holds rectangle, diamond and ellipse', () => {
+  const tools = railTools();
+  assert.equal(new Set(tools).size, tools.length);
+  assert.deepEqual(tools, ['selection', 'hand', 'rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'freedraw', 'text', 'postit', 'symbols', 'image', 'frame', 'eraser']);
+  const shapes = RAIL.find(entry => entry.group === 'shapes');
+  assert.deepEqual([shapes.label, shapes.tools.map(tool => tool.tool)], ['Formas', ['rectangle', 'diamond', 'ellipse']]);
+});
+
+test('groupOf finds the group of a member and nothing for a single tool', () => {
+  assert.equal(groupOf('diamond').group, 'shapes');
+  assert.equal(groupOf('arrow'), null);
+});
+
+test('the current member is the active one, else the last used, else the first', () => {
+  const shapes = groupOf('rectangle');
+  assert.equal(currentMember(shapes, { active: 'ellipse', last: 'diamond' }).tool, 'ellipse');
+  assert.equal(currentMember(shapes, { active: 'arrow', last: 'diamond' }).tool, 'diamond');
+  assert.equal(currentMember(shapes, { active: 'arrow', last: null }).tool, 'rectangle');
+  assert.equal(currentMember(shapes, { active: 'arrow', last: 'line' }).tool, 'rectangle');
+});
