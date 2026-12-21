@@ -3,7 +3,7 @@
 - **Specification ID**: 021
 - **Date**: 2026-12-21
 - **Slug**: drawn-window-buttons
-- **Status**: Waiting Approve
+- **Status**: Implemented
 - **Owner**: Window shell (`src/renderer/window-buttons.js`, `src/main/window-actions.cjs`, `src/main/main.cjs`)
 - **Related Specification**: [012 — Attached sidebar and daily home](012-2026-10-15-attached-sidebar-and-daily-home.md), [020 — Window bubble](020-2026-12-21-window-bubble.md)
 
@@ -129,3 +129,4 @@ Electron exposes no hook before the native minimize. Keeping the native buttons 
 - **Review follow-up**: the buttons now work over a modal dialog (top-layer popover moved into the open modal), and the native position IPC was removed.
 - **Fix found by the modal smoke (spec 020)**: a render during the bubble animation measured the scaled page and cached a wrong button position, so after an expand the buttons sat mid-window. Placement now skips while the page is scaled and runs again when the animation ends.
 - **Verification after the follow-up**: `npm test` (336 pass), smokes `--mac-shell-only`, `--pipelines-only` and `--bubble-only` passing.
+- Approved by the user on 2026-12-21.
