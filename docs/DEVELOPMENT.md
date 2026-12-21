@@ -87,6 +87,12 @@ To validate only the window shell: the attached sidebar with the stitched bindin
 npm run test:app -- --mac-shell-only
 ```
 
+To validate only the window bubble (spec 020): **Janela > Minimizar** collapses into the bubble at the default corner, a real click on the bubble expands on the daily note with the cursor ready, a drag moves the bubble and keeps its position, the yellow-button path ends in the bubble, and closing the notebook closes the bubble. Window visibility is recorded rather than drawn, so the run stays in the background:
+
+```sh
+npm run test:app -- --bubble-only
+```
+
 The smoke runner also works on Linux under a virtual display (`xvfb-run -a npx electron --no-sandbox tests/smoke/run.cjs --pipelines-only`). macOS-only checks (the New York font and native window buttons in the default suite, `Ctrl+A` in diagram code in `--native-only`/`--editor-only`, the native right-click in `--source-only`, focus in `--search-only` and PDF title extraction in `--pdf-cuts-only`) fail there and must be confirmed on a Mac.
 
 ## Boards (Excalidraw)

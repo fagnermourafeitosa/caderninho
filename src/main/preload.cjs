@@ -57,6 +57,8 @@ contextBridge.exposeInMainWorld('notebook', {
   noteCommands: commands => ipcRenderer.send('notebook:note-commands', commands),
   windowButtons: position => ipcRenderer.send('notebook:window-buttons', position),
   window: action => ipcRenderer.invoke('notebook:window', action),
+  onBubble: callback => ipcRenderer.on('notebook:bubble', (_event, message) => callback(message)),
+  bubbleAnimated: kind => ipcRenderer.send('notebook:bubble-animated', kind),
   onNavigate: callback => ipcRenderer.on('notebook:navigate', (_event, state) => callback(state)),
   onReminder: callback => ipcRenderer.on('notebook:reminder', (_event, reminders) => callback(reminders)),
   onSaveError: callback => ipcRenderer.on('notebook:save-error', (_event, message) => callback(message))

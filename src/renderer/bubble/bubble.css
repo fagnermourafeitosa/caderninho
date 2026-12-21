@@ -1,0 +1,6 @@
+/* The bubble (spec 020): the app icon in a circle, filling its 56 px window. */
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+#bubble { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #fbf0d5; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(48, 48, 37, 0.18); transition: transform 120ms ease; }
+#bubble:hover { transform: scale(1.06); }
+#bubble:active { transform: scale(0.96); }
+#bubble img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }

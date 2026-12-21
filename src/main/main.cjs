@@ -31,11 +31,15 @@ const { electronWindowPlacement } = require('./settings/infrastructure/electron-
 const { macosNotificationSettings } = require('./settings/infrastructure/macos-notification-settings.cjs');
 const {createMediaLayout}=require('./media-layout/compose.cjs');
 const {registerMediaLayout,importPlacement}=require('./media-layout/presentation/ipc.cjs');
+const { createBubbleShell } = require('./bubble/compose.cjs');
+const { registerBubble } = require('./bubble/presentation/ipc.cjs');
+const { electronBubbleWindow } = require('./bubble/infrastructure/electron-bubble-window.cjs');
+const { electronNotebookPort, electronScreenPort } = require('./bubble/infrastructure/electron-ports.cjs');
 const ROOT = path.join(__dirname, '..', '..');
 protocol.registerSchemesAsPrivileged([{ scheme: 'caderno-media', privileges: { standard: true, secure: true, supportFetchAPI: true } }, { scheme: PIPELINE_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }, { scheme: FONT_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 app.disableHardwareAcceleration();
 let win, store, reminderInterval, saveFailed = false;
-let media, observedDay, related, boards, pipelines, settings, dailyDrafts;
+let media, observedDay, related, boards, pipelines, settings, dailyDrafts, bubbleWindow, bubbleShell;
 let resolveReady;
 const ready = new Promise(resolve => { resolveReady = resolve; });
 let restoreBounds = null, resizeSession = null, moveSession = null, noteCommands = [];
@@ -52,6 +56,11 @@ const services = {
   boardExportTarget: dialogExportTarget(dialog, () => liveWindow(), app.getPath('documents')),
 };
 const liveWindow = () => (win && !win.isDestroyed() ? win : null);
+// Brings the notebook forward; from the bubble (spec 020) it expands with the animation.
+function showNotebook({ daily = true } = {}) {
+  if (['bubble', 'collapsing'].includes(bubbleShell?.state())) return bubbleShell.expand({ daily });
+  if (win?.isMinimized()) win.restore(); win?.show(); win?.focus();
+}
 function windowState() {
   const info = { expanded: Boolean(restoreBounds), bounds: win.getBounds(), workArea: screen.getDisplayMatching(win.getBounds()).workArea };
   win.webContents.send('notebook:window-state', info);
@@ -83,7 +92,7 @@ function playSound(input) {
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { if (win?.isMinimized()) win.restore(); win?.show(); win?.focus(); });
+  app.on('second-instance', () => showNotebook());
   app.whenReady().then(() => {
     if (process.platform === 'darwin') app.dock.setIcon(nativeImage.createFromPath(path.join(ROOT, 'assets', 'icon.png')));
     try { store = new Store(app.getPath('userData')); }
@@ -115,9 +124,12 @@ else {
       return file ? net.fetch(pathToFileURL(file).href) : new Response('Arquivo não encontrado', { status: 404 });
     });
     registerFontProtocol(protocol, net);
+    bubbleWindow = electronBubbleWindow(BrowserWindow);
+    bubbleShell = createBubbleShell({ notebook: electronNotebookPort(liveWindow), bubble: bubbleWindow, settings: { get: key => store.getSetting(key), set: (key, value) => store.setSetting(key, value) }, screen: electronScreenPort(screen, () => services.cursor()) });
+    registerBubble(ipcMain, { bubbleContents: () => bubbleWindow.contents(), notebookContents: () => liveWindow()?.webContents, shell: bubbleShell });
     createWindow();
   });
-  app.on('activate', () => { if (store && !BrowserWindow.getAllWindows().length) createWindow(); });
+  app.on('activate', () => { if (store && !liveWindow()) createWindow(); else showNotebook(); });
   app.on('before-quit', event => { if (!flush()) event.preventDefault(); });
   app.on('will-quit', () => { related?.close(); store?.close(); });
   app.on('window-all-closed', () => app.quit());
@@ -128,7 +140,7 @@ function buildMenu() {
     ...(process.platform === 'darwin' ? [{ label: 'Caderninho', submenu: [{ role: 'about' }, { type: 'separator' }, settingsMenuItem(send), { type: 'separator' }, { role: 'hide' }, { role: 'quit' }] }] : []),
     noteMenu(noteCommands, send),
     { label: 'Editar', submenu: [{ label: 'Desfazer', accelerator: 'CommandOrControl+Z', click: (_item, targetWindow) => dispatchHistory('undo', targetWindow) }, { label: 'Refazer', accelerator: 'CommandOrControl+Shift+Z', click: (_item, targetWindow) => dispatchHistory('redo', targetWindow) }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
-    windowMenu(settings.readSettings().preferences.keepOnTop, keepOnTop => updateSettings({ keepOnTop }))
+    windowMenu(settings.readSettings().preferences.keepOnTop, keepOnTop => updateSettings({ keepOnTop }), () => bubbleShell?.collapse())
   ]));
 }
 // Every settings change, from the page or the menu, refreshes the menu check and the open page.
@@ -156,7 +168,8 @@ async function createWindow() {
   win.webContents.on('will-navigate', event => event.preventDefault());
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   win.on('close', event => { if (!flush()) event.preventDefault(); });
-  win.on('closed', () => { win = null; clearInterval(reminderInterval); });
+  win.on('minimize', () => bubbleShell?.minimized());
+  win.on('closed', () => { win = null; clearInterval(reminderInterval); bubbleShell?.close(); });
   await win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   windowState();
   clearInterval(reminderInterval);
@@ -185,7 +198,7 @@ function checkReminders() {
           const note = store.note(reminder.id);
           if (!note.trashed) {win?.webContents.send('notebook:navigate', store.dispatch('note:select', { id: note.id }));if(reminder.sourceActionId)win?.webContents.send('notebook:source-origin',reminder.sourceActionId);}
         } catch (error) { console.error(error.message); }
-        if (win?.isMinimized()) win.restore(); win?.show(); win?.focus();
+        showNotebook({ daily: false });
       });
       notification.show();
     });
@@ -323,7 +336,7 @@ ipcMain.on('notebook:move', (event, phase) => {
 module.exports = { testHook: {
   ready,
   configure: overrides => Object.assign(services, overrides),
-  context: () => ({ win, store, media, related, pipelines, settings }),
+  context: () => ({ win, store, media, related, pipelines, settings, bubbleWindow, bubbleShell }),
   dispatchHistory,
   setObservedDay: day => { observedDay = day; },
 } };

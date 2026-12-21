@@ -225,6 +225,7 @@ async function runSmoke() {
       }
       console.log('RELATED_RUNTIME_OK');app.quit();return;
     }
+    if(process.argv.includes('--bubble-only')){await require('./bubble.cjs').runBubbleSmoke({...testHook.context(),configure:testHook.configure});app.quit();return;}
     if(process.argv.includes('--boards-only')){await runBoardsSmoke(win,smokeScript);app.quit();return;}
     if(process.argv.includes('--pipelines-only')){await runPipelinesSmoke(win,smokeScript);app.quit();return;}
     if(process.argv.includes('--settings-only')){await runSettingsSmoke(win,{configure:testHook.configure,store,related});app.quit();return;}

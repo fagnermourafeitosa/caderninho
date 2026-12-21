@@ -2,11 +2,12 @@
 const settingsMenuItem = send => ({ label: 'Ajustes…', accelerator: 'CommandOrControl+,', click: () => send('open-settings') });
 
 // The standard Window menu plus the keep-on-top check; the check mirrors the stored choice.
-const windowMenu = (keepOnTop, setKeepOnTop) => ({
+// Minimizar collapses the notebook into the floating bubble (spec 020) instead of the Dock.
+const windowMenu = (keepOnTop, setKeepOnTop, collapse) => ({
   label: 'Janela',
   role: 'window',
   submenu: [
-    { role: 'minimize' },
+    { label: 'Minimizar', accelerator: 'CommandOrControl+M', click: () => collapse() },
     { role: 'zoom' },
     { type: 'separator' },
     { label: 'Manter na Frente', type: 'checkbox', checked: keepOnTop, click: item => setKeepOnTop(item.checked) },

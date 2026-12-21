@@ -23,3 +23,12 @@ test('a change from the menu announces the new settings, and a failed one is rep
   change('fail')({ keepOnTop: false });
   assert.deepEqual(events, [['updated', { preferences: { keepOnTop: true } }], ['report', 'disk full'], ['rebuild']]);
 });
+
+test('Minimizar (Cmd+M) in the Window menu collapses the notebook into the bubble', () => {
+  let collapsed = 0;
+  const item = windowMenu(false, () => {}, () => { collapsed += 1; }).submenu.find(entry => entry.label === 'Minimizar');
+  assert.equal(item.accelerator, 'CommandOrControl+M');
+  assert.equal(item.role, undefined);
+  item.click();
+  assert.equal(collapsed, 1);
+});
