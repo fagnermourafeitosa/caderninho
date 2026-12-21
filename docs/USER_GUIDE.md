@@ -176,11 +176,11 @@ As ações da página também ficam no menu **Nota** da barra de menus, habilita
 
 In notes, undo history includes the title, text, pills, task lines, and completed media moves and width adjustments, kept per page during the session. Task descriptions and comments have separate histories. History resets when the app closes. Scheduling alerts and moving pipeline cards or columns remain outside note history.
 
-Arraste uma área não editável do caderno para mover a janela, e arraste a borda do caderno para redimensioná-la. A janela usa os botões do próprio Mac: o vermelho fecha, o amarelo recolhe o caderno numa bolinha e o verde aumenta a janela até a altura disponível, com largura de até 1.200 pixels. Um clique duplo no topo também aumenta ou restaura a janela.
+Arraste uma área não editável do caderno para mover a janela, e arraste a borda do caderno para redimensioná-la. Os botões vermelho, amarelo e verde no topo funcionam como os do Mac: o vermelho fecha, o amarelo recolhe o caderno na bolinha e o verde aumenta a janela até a altura disponível, com largura de até 1.200 pixels. Um clique duplo no topo também aumenta ou restaura a janela.
 
 O menu lateral fica grudado na página, separado pela costura tracejada, com os botões da janela no topo. A aba na borda dele recolhe ou abre o menu; recolhido, a aba e os botões da janela ficam no canto da página, depois da costura. O app sempre abre com o menu recolhido. A janela tem largura mínima de 760 pixels.
 
-**Bolinha:** **Janela > Minimizar** (`Cmd+M`) ou o botão amarelo recolhem o caderno numa bolinha com o ícone do Caderninho. Ela flutua por cima das outras janelas, em todas as mesas, mas não por cima de apps em tela cheia. Clique nela para abrir o caderno de volta na página do dia, com o cursor na nota do dia. Arraste a bolinha para qualquer canto; ela lembra onde ficou. Pelo botão amarelo, o Mac mostra antes a animação para o Dock. Fechar o caderno fecha a bolinha junto.
+**Bolinha:** **Janela > Minimizar** (`Cmd+M`) ou o botão amarelo recolhem o caderno no ícone do Caderninho, que fica flutuando na tela. Ela flutua por cima das outras janelas, em todas as mesas, mas não por cima de apps em tela cheia. Clique nela para abrir o caderno de volta na página do dia, com o cursor na nota do dia. Arraste a bolinha para qualquer canto; ela lembra onde ficou. Fechar o caderno fecha a bolinha junto.
 
 ## Ajustes
 

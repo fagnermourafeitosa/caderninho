@@ -44,18 +44,20 @@ function placeGlobalSearch() {
   else { const group = toolbar.querySelector('.toolbar-right') || toolbar; if (group.lastElementChild !== globalSearchNode) group.append(globalSearchNode); }
 }
 new MutationObserver(placeGlobalSearch).observe($('#page-content'), { childList: true });
-// Native traffic lights sit at the top of the sidebar, or at the page's top-left while it is collapsed.
+// The window buttons (drawn since spec 021) sit at the top of the sidebar, or at the page's top-left while it is collapsed.
 // They are drawn above the page, so an open modal leaves them in place (spec 012).
 let windowButtonsAt = '';
 // On the page they start after the stitched binding.
 const BINDING_WIDTH = 22;
 function placeWindowButtons() {
+  // While the bubble animation scales the page (spec 020), boxes are scaled too; it places them again at the end.
+  if (document.body.style.transform) return;
   const collapsed = $('.app').classList.contains('sidebar-collapsed');
   const box = (collapsed ? $('#sheet') : $('#sidebar')).getBoundingClientRect();
   const position = { x: Math.round(box.left + (collapsed ? BINDING_WIDTH : 0) + 14), y: Math.round(box.top + 14) };
   const key = position.x + ',' + position.y;
   if (key === windowButtonsAt) return;
-  windowButtonsAt = key; window.notebook.windowButtons(position);
+  windowButtonsAt = key; placeDrawnWindowButtons(position);
 }
 new ResizeObserver(placeWindowButtons).observe($('#sheet'));
 $('.app').addEventListener('transitionend', placeWindowButtons);

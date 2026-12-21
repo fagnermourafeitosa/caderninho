@@ -9,6 +9,7 @@ const { MediaStore, webUrl } = require('./media.cjs');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { movePosition } = require('./window-move.cjs');
+const { windowAction } = require('./window-actions.cjs');
 const { registerFontProtocol, SCHEME: FONT_SCHEME } = require('./system-fonts.cjs');
 const { noteMenu, availableCommands } = require('./note-menu.cjs');
 const { nativeContextMenuPresenter } = require('./editor-context-menu/infrastructure/native-context-menu.cjs');
@@ -168,6 +169,8 @@ async function createWindow() {
   win.webContents.on('will-navigate', event => event.preventDefault());
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   win.on('close', event => { if (!flush()) event.preventDefault(); });
+  // Spec 021: the page draws the window buttons; the native ones stay hidden.
+  if (process.platform === 'darwin') win.setWindowButtonVisibility(false);
   win.on('minimize', () => bubbleShell?.minimized());
   win.on('closed', () => { win = null; clearInterval(reminderInterval); bubbleShell?.close(); });
   await win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
@@ -282,23 +285,15 @@ ipcMain.handle('cuts:open', async (_event, id) => { const cut = store.cut(id);
     return;
   }
  if (cut.kind !== 'link') throw new Error('Este recorte não é um link.'); return shell.openExternal(webUrl(cut.url).href); });
-ipcMain.handle('notebook:window', (_event, action) => {
-  if (action === 'maximize') return toggleHeight();
-  if (action === 'state') return windowState();
-  throw new Error('Ação de janela inválida.');
+ipcMain.handle('notebook:window', (event, action) => {
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) throw new Error('Ação de janela inválida.');
+  return windowAction(action, { close: () => { win.close(); }, collapse: () => { bubbleShell?.collapse(); }, maximize: toggleHeight, state: windowState });
 });
 ipcMain.on('notebook:note-commands', (event, commands) => {
   if (!win || event.sender !== win.webContents) return;
   const next = availableCommands(commands);
   if (next.join() === noteCommands.join()) return;
   noteCommands = next; buildMenu();
-});
-// The renderer knows where the paper starts; native traffic lights sit on it.
-ipcMain.on('notebook:window-buttons', (event, position) => {
-  if (!win || win.isDestroyed() || event.sender !== win.webContents || process.platform !== 'darwin') return;
-  const { x, y } = position || {};
-  if (![x, y].every(value => Number.isInteger(value) && value >= 0 && value <= 400)) return;
-  win.setWindowButtonPosition({ x, y });
 });
 ipcMain.on('notebook:resize', (event, phase, input = {}) => {
   if (!win || event.sender !== win.webContents) return;

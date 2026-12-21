@@ -176,9 +176,11 @@ async function runMacShellSmoke(win) {
   // clear of the toolbar.
   const corner = selector => run(`(() => { const box = document.querySelector('${selector}').getBoundingClientRect(); return { left: box.left, top: box.top }; })()`);
   const near = (point, box) => point && point.x - box.left >= 8 && point.x - box.left <= 30 && point.y - box.top >= 8 && point.y - box.top <= 30;
-  const expanded = win.getWindowButtonPosition(), sidebarBox = await corner('#sidebar');
+  // Spec 021: the window buttons are drawn by the page.
+  const drawnAt = () => run("(() => { const box = document.querySelector('.window-buttons').getBoundingClientRect(); return { x: Math.round(box.left), y: Math.round(box.top) }; })()");
+  const expanded = await drawnAt(), sidebarBox = await corner('#sidebar');
   await run("document.querySelector('#sidebar-toggle').click()"); await wait(400);
-  const collapsed = win.getWindowButtonPosition(), sheetBox = await corner('#sheet');
+  const collapsed = await drawnAt(), sheetBox = await corner('#sheet');
   const toolbarLeft = await run("document.querySelector('.view-toolbar').firstElementChild.getBoundingClientRect().left");
   const tabLeft = await run("document.querySelector('#sidebar-toggle').getBoundingClientRect().left");
   await run("document.querySelector('#sidebar-toggle').click()"); await wait(400);

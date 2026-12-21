@@ -70,7 +70,23 @@ async function runBubbleSmoke({ win, store, bubbleShell, bubbleWindow, configure
     bubbleShell.expand();
     await until(() => bubbleShell.state() === 'open', 'abrir antes do botão amarelo');
 
-    // The yellow button: macOS minimizes first; the window then leaves the Dock hidden and the bubble shows.
+    // Spec 021: the drawn yellow button collapses straight into the bubble, with no Dock animation.
+    await run("document.querySelector('.window-buttons [data-window-action=collapse]').click()");
+    await until(() => bubbleShell.state() === 'bubble', 'botão amarelo desenhado vira a bolinha');
+    if (win.isMinimized()) throw new Error('Botão amarelo desenhado não deve passar pelo Dock');
+    bubbleShell.expand();
+    await until(() => bubbleShell.state() === 'open', 'abrir depois do botão amarelo desenhado');
+
+    // With a modal dialog open, a real click on the yellow button still collapses (the buttons stay above it).
+    await run("document.querySelector('#cut-dialog').showModal()");
+    const yellow = await run("(() => { const box = document.querySelector('.window-buttons [data-window-action=collapse]').getBoundingClientRect(); return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) }; })()");
+    for (const type of ['mouseDown', 'mouseUp']) win.webContents.sendInputEvent({ type, ...yellow, button: 'left', clickCount: 1 });
+    await until(() => bubbleShell.state() === 'bubble', 'botão amarelo por cima do modal');
+    bubbleShell.expand();
+    await until(() => bubbleShell.state() === 'open', 'abrir depois do modal');
+    await run("document.querySelector('#cut-dialog').close()");
+
+    // A native minimize (no longer reachable from the buttons) still ends in the bubble.
     win.emit('minimize');
     if (bubbleShell.state() !== 'bubble' || win.isMinimized() || win.isVisible()) throw new Error('Botão amarelo deve terminar na bolinha');
     await until(() => bubbleWindow.isVisible(), 'bolinha depois do botão amarelo');

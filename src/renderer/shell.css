@@ -138,3 +138,15 @@
 .note-provenance .notebook-association select:hover{background-color:var(--hover)}
 .daily-overview,.scroll-list{scrollbar-width:none}
 .daily-overview:hover,.scroll-list:hover{scrollbar-width:thin}
+
+/* Drawn window buttons (spec 021): macOS traffic lights, placed by page-actions.js. Glyphs show while the group
+   is hovered; the group greys out while the window is inactive. */
+.window-buttons{position:fixed;inset:auto;left:14px;top:14px;margin:0;padding:0;border:0;background:transparent;overflow:visible;display:flex;gap:8px}
+.window-buttons>button[data-window-action]{width:12px;height:12px;padding:0;border-radius:50%;border:0.5px solid rgba(0,0,0,.18);display:grid;place-items:center;cursor:default}
+.window-buttons>[data-window-action=close]{background:#ff5f57;border-color:#e0443e}
+.window-buttons>[data-window-action=collapse]{background:#febc2e;border-color:#dea123}
+.window-buttons>[data-window-action=maximize]{background:#28c840;border-color:#1aab29}
+.window-buttons svg{width:10px;height:10px;fill:none;stroke:rgba(0,0,0,.55);stroke-width:1.2;stroke-linecap:round;opacity:0}
+.window-buttons:hover svg{opacity:1}
+.window-buttons>button[data-window-action]:active{filter:brightness(.85)}
+.window-buttons.inactive:not(:hover)>button[data-window-action]{background:#d9d2c3;border-color:#c4bba9}

@@ -55,7 +55,6 @@ contextBridge.exposeInMainWorld('notebook', {
   onWindowState: callback => ipcRenderer.on('notebook:window-state', (_event, info) => callback(info)),
   onCommand: callback => { const listener = (_event, command) => callback(command); ipcRenderer.on('notebook:command', listener); return () => ipcRenderer.removeListener('notebook:command', listener); },
   noteCommands: commands => ipcRenderer.send('notebook:note-commands', commands),
-  windowButtons: position => ipcRenderer.send('notebook:window-buttons', position),
   window: action => ipcRenderer.invoke('notebook:window', action),
   onBubble: callback => ipcRenderer.on('notebook:bubble', (_event, message) => callback(message)),
   bubbleAnimated: kind => ipcRenderer.send('notebook:bubble-animated', kind),

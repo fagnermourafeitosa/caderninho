@@ -3,7 +3,7 @@
 - **Specification ID**: 020
 - **Date**: 2026-12-21
 - **Slug**: window-bubble
-- **Status**: Waiting Approve
+- **Status**: Implemented
 - **Owner**: Window shell (`src/main/bubble/`, `src/renderer/bubble/`, `src/main/main.cjs`)
 - **Related Specification**: [012 — Attached sidebar and daily home](012-2026-10-15-attached-sidebar-and-daily-home.md)
 
@@ -19,7 +19,7 @@ Today the notebook window can be minimized to the Dock, and reopening it takes a
 | :--- | :--- | :--- |
 | Q1 | What the compact state is for | Opening the app fast, mainly to add a note. No capture panel: a click on the bubble opens the full app, animated. |
 | Q2 | Keyboard shortcut | None. |
-| Q3 | Bubble look | A circle with the existing app icon. |
+| Q3 | Bubble look | The existing app icon alone, on a transparent background (changed on 2026-12-21; first a circle). |
 | Q4 | How the window becomes a bubble | Minimizing collapses the window into the bubble, with animation, instead of sending it to the Dock. The red button still quits. |
 | Q5 | Where the app opens from the bubble | On the day page, with the cursor in the daily note. |
 | Q6 | Bubble placement | It floats above normal windows, not above full-screen apps. It can be dragged anywhere and keeps its position. |
@@ -40,7 +40,7 @@ The window is either open (at least 760 px wide) or out of sight. Nothing on scr
 ## Solution
 
 1. **Collapse**: minimizing hides the notebook window and shows the bubble at its saved position. The notebook content shrinks towards the bubble and fades out (about 200 ms) before the window hides.
-2. **Bubble window**: a separate, frameless, transparent 56 × 56 px window with the app icon in a circle. It floats above normal windows (`floating` level), appears on every desktop (Space), and stays out of full-screen apps. It has no Dock entry of its own.
+2. **Bubble window**: a separate, frameless, transparent 56 × 56 px window showing only the app icon. It floats above normal windows (`floating` level), appears on every desktop (Space), and stays out of full-screen apps. It has no Dock entry of its own.
 3. **Expand**: a click on the bubble hides it, shows the notebook window and plays the reverse animation: the content grows from the bubble's corner to its full size. The app lands on the day page with the cursor in the daily note.
 4. **Drag**: dragging the bubble moves it; a press that moves less than 4 px is a click. The position is saved and clamped to a visible display on the next collapse, so a disconnected monitor never strands the bubble.
 5. **Lifecycle**: the bubble exists only while the notebook is collapsed. A Dock click while collapsed expands the notebook as a bubble click does. Closing the notebook (red button or `Cmd+Q`) closes the bubble too, so the app still quits as it does today.
@@ -158,7 +158,7 @@ stateDiagram-v2
 
 - [x] 1. `Cmd+M` and **Janela > Minimizar** collapse the notebook straight into the bubble; the yellow button ends in the bubble after the macOS Dock animation (Q7).
 - [x] 2. A click on the bubble expands the notebook, animated, on the day page with the cursor in the daily note.
-- [ ] 3. The bubble floats above normal windows, appears on every desktop, and stays out of full-screen apps.
+- [x] 3. The bubble floats above normal windows, appears on every desktop, and stays out of full-screen apps.
 - [x] 4. The bubble can be dragged, and keeps its position across collapses and launches.
 - [x] 5. Closing or quitting the app leaves no bubble behind.
 - [x] 6. All unit and smoke tests pass; `npm test` and `node --check` on changed files pass with 0 errors; the packaged app starts.
@@ -184,3 +184,5 @@ stateDiagram-v2
 - **File size**: `src/main/main.cjs` was already over 250 lines (329) and is 342 now; the bubble logic itself lives in `src/main/bubble/`.
 - **Verification**: `npm test` (333 pass), `node --check` on changed files, smokes `--bubble-only`, default, `--mac-shell-only` and `--settings-only` passing, `npm run package` and the packaged app starting with an isolated data folder.
 - **Review follow-up**: a request to open during the collapse (a reminder, a Dock click) now waits for it to end, so the notebook never flashes mid-animation; a bubble hidden while its page loads stays hidden when the load ends; the bubble's unreachable keyboard handler was removed, since it is shown without focus. `npm test` (335 pass), smokes `--bubble-only` and `--mac-shell-only` passing.
+- Approved by the user on 2026-12-21.
+- **Superseded (2026-12-21)**: Q7 is replaced by [spec 021](021-2026-12-21-drawn-window-buttons.md): the window buttons are drawn by the app, so the yellow button collapses straight into the bubble without the Dock animation.

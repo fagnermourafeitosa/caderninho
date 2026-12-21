@@ -1,5 +1,5 @@
 // Pipelines scenario, main side: native pointer dragging, persistence checks and screenshots (spec 008).
-const { app, ipcMain } = require('electron');
+const { app } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Store } = require('../../src/main/store.cjs');
@@ -34,16 +34,16 @@ async function runPipelinesSmoke(win, smokeScript) {
   if (!await step('modalOpen')) throw new Error('Clique no card não abriu o modal');
   await step('closeModal');
   await shot('pipeline-kanban.png');
-  // While a modal is open the native window buttons leave the paper for the window corner, then come back (spec 009).
-  const buttons = [];
-  ipcMain.on('notebook:window-buttons', (_event, position) => buttons.push(position));
+  // Spec 012: an open modal leaves the window buttons where they are, inside the app (drawn since spec 021).
+  const drawnAt = () => run("(()=>{const box=document.querySelector('.window-buttons').getBoundingClientRect();return {x:Math.round(box.left),y:Math.round(box.top)};})()");
   // Spec 012: back at the top of the sidebar, or past the binding when it is collapsed.
   const paper = await run("(()=>{const collapsed=document.querySelector('.app').classList.contains('sidebar-collapsed'),box=document.querySelector(collapsed?'#sheet':'#sidebar').getBoundingClientRect();return {x:Math.round(box.left+(collapsed?22:0)+14),y:Math.round(box.top+14)};})()");
   await run(`openTaskModal(${JSON.stringify(ids['Pedir orçamento'])})`); await wait(400);
-  // Spec 012: an open modal leaves the traffic lights where they are, inside the app.
-  if (buttons.some(position => position.x < paper.x - 1 || position.y < paper.y - 1)) throw new Error('Botões da janela saíram do app com a tarefa aberta: ' + JSON.stringify(buttons));
+  const withModal = await drawnAt();
+  if (JSON.stringify(withModal) !== JSON.stringify(paper)) throw new Error('Botões da janela saíram do lugar com a tarefa aberta: ' + JSON.stringify({ withModal, paper }));
   await run("document.querySelector('.task-modal[open]').close()"); await wait(400);
-  if (buttons.length && JSON.stringify(buttons.at(-1)) !== JSON.stringify(paper)) throw new Error('Botões da janela não voltaram ao papel: ' + JSON.stringify(buttons));
+  const afterModal = await drawnAt();
+  if (JSON.stringify(afterModal) !== JSON.stringify(paper)) throw new Error('Botões da janela não ficaram no papel: ' + JSON.stringify({ afterModal, paper }));
   await step('modal', ids['Pedir orçamento']);
   await shot('pipeline-after-modal.png');
   const { noteId } = await step('noteTasks', pipelineId);

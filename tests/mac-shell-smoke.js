@@ -3,7 +3,7 @@
   const assert = (condition, label) => { if (!condition) throw new Error(label); };
   const width = (text, family) => { const span = document.createElement('span'); span.style.cssText = `font:400 40px ${family};position:absolute;white-space:nowrap`; span.textContent = text; document.body.append(span); const value = span.getBoundingClientRect().width; span.remove(); return value; };
   await document.fonts.ready;
-  // Window chrome: the native traffic lights replace the drawn ones; resizing stays on the book border.
+  // Window chrome (spec 021): drawn window buttons replace the native ones; resizing stays on the book border.
   assert(!document.querySelector('.spiral') && document.querySelector('.book-binding'), 'Lombada tracejada entre o menu e a página');
   // The sidebar is attached to the page: no gap, the collapse arrow on its right edge.
   const sideBox = document.querySelector('#sidebar').getBoundingClientRect(), sheetBox = document.querySelector('#sheet').getBoundingClientRect();
@@ -12,10 +12,15 @@
     const arrow = document.querySelector('#sidebar-toggle').getBoundingClientRect();
     assert(Math.abs((arrow.left + arrow.right) / 2 - sideBox.right) <= 12, 'Seta de recolher na borda direita do menu');
   }
-  assert(!document.querySelector('.traffic-lights, #close, #minimize, #maximize'), 'Semáforos desenhados removidos');
+  const lights = [...document.querySelectorAll('.window-buttons button')].map(button => button.dataset.windowAction);
+  assert(lights.join() === 'close,collapse,maximize', 'Botões da janela desenhados: ' + lights);
+  window.dispatchEvent(new Event('blur'));
+  assert(document.querySelector('.window-buttons').classList.contains('inactive'), 'Botões cinza com a janela inativa');
+  window.dispatchEvent(new Event('focus'));
+  assert(!document.querySelector('.window-buttons').classList.contains('inactive'), 'Botões coloridos com a janela ativa');
   assert(!document.querySelector('.resize-handle'), 'Puxadores de resize removidos');
   assert(document.querySelectorAll('.book-edges [data-resize]').length === 8, 'Resize pela borda do livro continua');
-  for (const action of ['close', 'minimize']) {
+  for (const action of ['minimize', 'quit']) {
     let rejected = false;
     try { await window.notebook.window(action); } catch { rejected = true; }
     assert(rejected, `notebook:window recusa ${action}`);
