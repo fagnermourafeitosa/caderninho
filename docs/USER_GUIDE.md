@@ -178,7 +178,7 @@ In notes, undo history includes the title, text, pills, task lines, and complete
 
 Arraste uma área não editável do caderno para mover a janela, e arraste a borda do caderno para redimensioná-la. A janela usa os botões do próprio Mac: o vermelho fecha, o amarelo minimiza e o verde aumenta a janela até a altura disponível, com largura de até 1.200 pixels. Um clique duplo no topo também aumenta ou restaura a janela.
 
-O menu lateral fica grudado na página, separado pela costura tracejada, com os botões da janela no topo. A aba na borda dele recolhe ou abre o menu; recolhido, a aba e os botões da janela ficam no canto da página, depois da costura. Essa preferência fica salva. A janela tem largura mínima de 760 pixels.
+O menu lateral fica grudado na página, separado pela costura tracejada, com os botões da janela no topo. A aba na borda dele recolhe ou abre o menu; recolhido, a aba e os botões da janela ficam no canto da página, depois da costura. O app sempre abre com o menu recolhido. A janela tem largura mínima de 760 pixels.
 
 ## Ajustes
 

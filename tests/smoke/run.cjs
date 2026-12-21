@@ -194,6 +194,9 @@ async function runSmoke() {
   const { win, store, media, related } = testHook.context();
   try {
     await installRendererErrors(win.webContents);
+    // A launch opens with the sidebar collapsed; reopen it so the scenarios below start from the full layout.
+    if (!await win.webContents.executeJavaScript("Boolean(state.sidebarCollapsed) && document.querySelector('#sidebar').inert")) throw new Error('O app deve abrir com o menu lateral recolhido');
+    await win.webContents.executeJavaScript("document.querySelector('#sidebar-toggle').click()"); await new Promise(resolve => setTimeout(resolve, 400));
     if(process.argv.includes('--fixed-media-only')) {
       media.fetch=async url=>({bytes:Buffer.from('<title>Reference</title>'),type:'text/html',url});
       const result=await win.webContents.executeJavaScript(smokeScript('fixed-media-cards-smoke.js'));

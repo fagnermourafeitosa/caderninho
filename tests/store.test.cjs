@@ -28,6 +28,15 @@ test('sidebar preference persists independently of pages after reopening', t => 
   store.dispatch('ui:sidebar', { collapsed: false });
   assert.equal(open().snapshot().sidebarCollapsed, false);
 });
+test('a new session opens on the home with the sidebar collapsed, whatever was saved', t => {
+  const { store, open } = fixture(t);
+  store.dispatch('view:select', { view: 'notes' });
+  store.dispatch('ui:sidebar', { collapsed: false });
+  const reopened = open();
+  reopened.startSession();
+  assert.equal(reopened.snapshot().activeView, 'home');
+  assert.equal(reopened.snapshot().sidebarCollapsed, true);
+});
 test('SQLite commits edits immediately and preserves text after reopening', t => {
   const { store, open } = fixture(t);
   const id = create(store, 'notes', 'Título');

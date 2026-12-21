@@ -88,7 +88,7 @@ else {
     if (process.platform === 'darwin') app.dock.setIcon(nativeImage.createFromPath(path.join(ROOT, 'assets', 'icon.png')));
     try { store = new Store(app.getPath('userData')); }
     catch (error) { dialog.showErrorBox('Não foi possível abrir o caderno', error.message); app.quit(); return; }
-    store.dispatch('view:select', { view: 'home' }); observedDay = store.dayKey();
+    store.startSession(); observedDay = store.dayKey();
     media = new MediaStore(store, nativeImage);
     related = createRelatedPages({ store, media, ocrPath: app.isPackaged ? path.join(process.resourcesPath,'caderninho-ocr') : path.join(ROOT,'native','caderninho-ocr'), onUpdate:()=>{if(win&&!win.isDestroyed())win.webContents.send('related:updated');} });
     services.scheduleRelated();

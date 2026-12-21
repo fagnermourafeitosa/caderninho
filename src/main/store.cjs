@@ -151,6 +151,9 @@ class Store {
     this.db.prepare('INSERT INTO daily_pages(day,overview,created,updated) VALUES(?,?,?,?) ON CONFLICT(day) DO UPDATE SET overview=excluded.overview,updated=excluded.updated WHERE daily_pages.overview<>excluded.overview').run(day, overview, stamp, stamp);
     return day;
   }
+  // Every launch opens on the home with the sidebar collapsed; the toggle still works within the session.
+  startSession() { this.dispatch('view:select', { view: 'home' }); this.dispatch('ui:sidebar', { collapsed: true }); }
+
   snapshot() {
     const today = this.ensureDaily();
     const notes = this.db.prepare('SELECT * FROM notes ORDER BY created,rowid').all().map(row => this.dto(row));
