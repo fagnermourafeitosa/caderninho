@@ -3,7 +3,7 @@
 - **Specification ID**: 022
 - **Date**: 2026-12-22
 - **Slug**: clean-home-sheet
-- **Status**: Waiting Approve
+- **Status**: Implemented
 - **Owner**: Home page (`src/renderer/home/`), Today page read model (`src/main/today-page/`)
 - **Related Specification**: [008 — Pipelines](008-2026-10-07-pipelines.md), [012 — Attached sidebar and daily home](012-2026-10-15-attached-sidebar-and-daily-home.md), [016 — Untitled daily note and link to the note](016-2026-11-01-daily-note-title-and-link.md), [017 — Empty daily notes go to the trash](017-2026-11-22-empty-daily-note-trash.md), [020 — Window bubble](020-2026-12-21-window-bubble.md)
 
@@ -334,3 +334,4 @@ Tests assert behavior through existing seams: the store snapshot over a temporar
 - The home smoke draws the reminder rows from fixed data, so it does not depend on the time of day, and simulates the refresh after a save by calling `refreshHomePanels`. The selection from real reminders is covered by the unit and store tests.
 - `tests/store.test.cjs` did not need changes; the snapshot tests are in `tests/daily-draft-store.test.cjs`.
 - `docs/images/pagina-do-dia.png` is now captured in a 1080 × 1100 window, since the page is shorter.
+- Approved by the user on 2026-12-22.

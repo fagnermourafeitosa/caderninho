@@ -3,7 +3,7 @@
 - **Specification ID**: 023
 - **Date**: 2026-12-22
 - **Slug**: paste-and-find-again
-- **Status**: Waiting Approve
+- **Status**: Implemented
 - **Owner**: Home page (`src/renderer/home/`), Daily draft (`src/main/daily-draft/`), Saved cards read model (`src/main/saved-cards/`)
 - **Related Specification**: [022 — Clean home sheet](022-2026-12-22-clean-home-sheet.md), [012 — Attached sidebar and daily home](012-2026-10-15-attached-sidebar-and-daily-home.md), [013 — Media card layout](013-2026-10-18-media-card-layout.md), [017 — Empty daily notes go to the trash](017-2026-11-22-empty-daily-note-trash.md), [020 — Window bubble](020-2026-12-21-window-bubble.md)
 
@@ -374,3 +374,4 @@ Tests assert behavior through the existing seams: the store snapshot over a temp
 - **Spec 022 slice 2** ("Em andamento", tasks in progress in place of the home kanban) is left open: the user barely uses the kanban, so there is no evidence for it yet.
 - **Documentation to update with the implementation**: `README.md` ("O seu dia numa página" and its image), `docs/USER_GUIDE.md` (opening, "Página do dia", "Imagens, PDFs e links"), `docs/DESIGN.md` (home page), `docs/DEVELOPMENT.md` (home smoke), `scripts/capture-readme.cjs` and the home page parts of `site/index.html`.
 - `docs/USER_GUIDE.md` has three paragraphs in English in "Imagens, PDFs e links"; they are translated when that section is updated.
+- Approved by the user on 2026-12-22.
