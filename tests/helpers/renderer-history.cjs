@@ -1,6 +1,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
 const {EditHistory}=require('../../src/renderer/edit-history.js');
 const domain=require('../../src/shared/media-layout/domain/layout.js');
+const pageDocument=require('../../src/shared/editor-document.js');
 const ROOT=path.join(__dirname,'../..');
 function deferred() {let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
 // Load the public save/history commands of ordered renderer scripts with presentation and IPC ports.
@@ -11,12 +12,12 @@ function rendererHistory({body='base',cuts=[],save=async()=>{},layout=async()=>{
   const title={id:'note-title',tagName:'INPUT',value:'Note',focus(){},setSelectionRange(){}};
   const label={textContent:'',classList:{add(){},contains:()=>false}},noop=()=>{};
   const snapshot=()=>({notes:[structuredClone(persisted)]});
-  const context={EditHistory,MediaLayoutDomain:domain,console,Promise,JSON,Object,Map,Set,Date,Number,Math,
+  const context={EditHistory,MediaLayoutDomain:domain,pageDocument,console,Promise,JSON,Object,Map,Set,Date,Number,Math,
     state:snapshot(),view:'notes',pending:0,unfinishedCategoryNote:null,
     $:selector=>selector==='#note-body'?editor:selector==='#note-title'?title:label,
     document:{activeElement:editor,addEventListener:noop},
     window:{addEventListener:noop,notebook:{onHistory:noop,
-      action:async(_name,input)=>{await save(input);persisted={...persisted,...input};writes.push(input.body);return snapshot();},
+      action:async(_name,input)=>{await save(input);const {cardsPlaced,...changes}=input,next={...persisted,...changes};if(!cardsPlaced){const moved=domain.follow(placements(persisted),pageDocument.outline(persisted),pageDocument.outline(next));next.cuts=next.cuts.map(cut=>({...cut,...moved.find(p=>p.id===cut.id)}));}persisted=next;writes.push(input.body);return snapshot();},
       mediaLayoutResize:async input=>{await layout(input);const next=domain.resize(placements(persisted),input.cutId,input.width);persisted.cuts=persisted.cuts.map(cut=>({...cut,...next.find(p=>p.id===cut.id)}));return snapshot();},
       link:async({placement})=>{await importMedia();persisted.cuts.push({id:'imported',groupId:'imported',position:0,anchor:0,side:'left',width:240});const next=domain.move(placements(persisted),'imported',placement);persisted.cuts=persisted.cuts.map(cut=>({...cut,...next.find(p=>p.id===cut.id)}));return snapshot();},
       mediaLayoutRestore:async input=>{await restore(input);const next=domain.restore(placements(persisted),input.placements);persisted.cuts=persisted.cuts.map(cut=>({...cut,...next.find(p=>p.id===cut.id)}));return snapshot();},
@@ -37,6 +38,7 @@ function rendererHistory({body='base',cuts=[],save=async()=>{},layout=async()=>{
   return {
     editor,writes,errors,
     type(text){editor.value+=text;context.nextBody=editor.value;return vm.runInContext("action('note:update',{id:'n',body:nextBody})",context);},
+    write(text){editor.value=text;context.nextBody=text;return vm.runInContext("action('note:update',{id:'n',body:nextBody},{group:false})",context);},
     undo(){return vm.runInContext("editPageHistory('undo')",context);},
     redo(){return vm.runInContext("editPageHistory('redo')",context);},
     resize(width,id='card'){context.nextWidth=width;context.resizeId=id;return vm.runInContext("changeMediaLayout('mediaLayoutResize',{noteId:'n',cutId:resizeId,width:nextWidth})",context);},

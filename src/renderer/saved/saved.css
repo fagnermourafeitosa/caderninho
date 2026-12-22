@@ -1,0 +1,18 @@
+/* Guardados (spec 023): a grid of the same paper cards of the notes. */
+.saved-heading{display:flex;align-items:baseline;gap:12px;flex-shrink:0;margin-bottom:10px}
+.saved-heading h1{margin:0}
+.saved-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-content:start;gap:24px 20px;margin:0 -6px;padding:14px 6px 24px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--paper-shade) transparent}
+.saved-item{min-width:0}
+.saved-item .paper-cut{float:none;width:auto;margin:0}
+.saved-item .cut-open p{-webkit-line-clamp:unset}
+.saved-item .cut-open>img{margin:0}
+.saved-origin{display:flex;align-items:baseline;gap:8px;margin:9px 2px 0;font:var(--text-meta)/1.4 var(--body-font);color:var(--muted)}
+.saved-origin time{flex:none}
+.saved-origin .home-link{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* On the home page and here a card only opens and goes to the trash; the button shows on hover or focus. */
+.paper-cut.cut-saved .cut-controls{position:absolute;z-index:1;top:7px;right:7px;margin:0;opacity:0}
+.paper-cut.cut-saved:is(:hover,:focus-within) .cut-controls{opacity:1}
+.paper-cut.cut-saved .cut-controls button{padding:4px;background:#fff9e7;border:1px solid var(--line);border-radius:6px}
+.paper-cut.cut-saved .cut-controls .cut-remove:hover{background:#f2d3cb}
+.paper-cut.cut-saved .cut-open:focus-visible{outline:2px solid #ae772f;outline-offset:2px}

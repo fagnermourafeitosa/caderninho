@@ -82,6 +82,34 @@
     }
     return result;
   }
+  // Spec 023: the anchor is a line of the text, so it is recomputed when the text changes. `before` and `after` are
+  // the page outlines. The block is found by id; a removed one hands its cards to the nearest block above.
+  function follow(items,before,after) {
+    const size=block=>block.text.split('\n').length,starts=blocks=>{let at=0;return blocks.map(block=>{const start=at;at+=size(block);return start;});};
+    const oldStarts=starts(before),newStarts=starts(after),place=new Map(after.map((block,i)=>[block.id,i]));
+    place.delete(null);
+    const byId=before.some(block=>place.has(block.id));
+    const follower=byId?anchor=>{
+      let index=oldStarts.findLastIndex(start=>start<=anchor);const offset=anchor-oldStarts[index],found=place.get(before[index].id);
+      if(found!==undefined)return newStarts[found]+Math.min(offset,size(after[found])-1);
+      while(index>=0&&!place.has(before[index].id))index--;
+      return index<0?0:newStarts[place.get(before[index].id)];
+    }:lineFollower(before,after);
+    return items.map(item=>({...item,anchor:Math.min(10000,follower(item.anchor))}));
+  }
+  // Without ids to compare, one change is assumed: equal lines at the start and at the end did not move.
+  function lineFollower(before,after) {
+    const [old,next]=[before,after].map(blocks=>blocks.flatMap(block=>block.text.split('\n')));
+    let head=0,tail=0;
+    while(head<Math.min(old.length,next.length)&&old[head]===next[head])head++;
+    while(tail<Math.min(old.length,next.length)-head&&old.at(-1-tail)===next.at(-1-tail))tail++;
+    return anchor=>{
+      const line=Math.min(anchor,Math.max(0,old.length-1));
+      if(line<head)return line;
+      if(line>=old.length-tail)return line+next.length-old.length;
+      return Math.max(0,Math.min(line,next.length-tail-1));
+    };
+  }
   function project(items,available) {
     return groups(items).map(cards=>{
       const gap=18,width=Math.min(available,cards.reduce((sum,card)=>sum+card.width,0)+gap*(cards.length-1));
@@ -89,6 +117,6 @@
       return {groupId:cards[0].groupId,anchor:cards[0].anchor,side:cards[0].side,width,float,cards:cards.map(card=>({...card,pixels:Math.min(available,card.width)}))};
     });
   }
-  const api={identifier,placement,groups,move,resize,validateSaved,restore,project};
+  const api={identifier,placement,groups,move,resize,validateSaved,restore,follow,project};
   if(typeof module==='object'&&module.exports) module.exports=api; else root.MediaLayoutDomain=api;
 })(typeof window==='object'?window:globalThis);

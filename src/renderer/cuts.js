@@ -10,21 +10,25 @@ function openCutDialog() {
   cutPlacement=mediaWritingPosition();
   $('#cut-url').value = ''; $('#cut-dialog').showModal(); $('#cut-url').focus();
 }
-function cutCard(cut) {
+// On the home page and in Guardados a card only opens and goes to the trash (spec 023): `onTrash` redraws that page.
+function cutCard(cut, { onTrash = null } = {}) {
   const card = document.createElement('aside');
   card.className = `paper-cut cut-${cut.side}`; card.contentEditable = 'false'; card.dataset.cutId = cut.id;
   card.style.width = `${cut.width}px`;
-  card.innerHTML = `<div class="cut-controls"><button class="cut-grip" aria-label="Arrastar mídia" title="Arraste para posicionar na página">${icon('grip')}<span>Arraste</span></button><span><button class="cut-action" aria-label="Criar ação ligada à mídia" title="Criar tarefa ou lembrete">${commandIcon('check')}</button><button data-size="-1" aria-label="Diminuir mídia">${icon('minus')}</button><button data-size="1" aria-label="Aumentar mídia">${icon('add')}</button><button class="cut-remove" aria-label="Mover mídia para a lixeira">${icon('trash')}</button></span></div><div class="cut-preview"></div>`;
+  const remove = `<button class="cut-remove" aria-label="Mover mídia para a lixeira" title="Mover para a lixeira">${icon('trash')}</button>`;
+  card.classList.toggle('cut-saved', Boolean(onTrash));
+  card.innerHTML = onTrash ? `<div class="cut-controls">${remove}</div><div class="cut-preview"></div>` : `<div class="cut-controls"><button class="cut-grip" aria-label="Arrastar mídia" title="Arraste para posicionar na página">${icon('grip')}<span>Arraste</span></button><span><button class="cut-action" aria-label="Criar ação ligada à mídia" title="Criar tarefa ou lembrete">${commandIcon('check')}</button><button data-size="-1" aria-label="Diminuir mídia">${icon('minus')}</button><button data-size="1" aria-label="Aumentar mídia">${icon('add')}</button>${remove}</span></div><div class="cut-preview"></div>`;
   fillCutPreview(card, cut);
+  card.querySelector('.cut-remove').onclick = async () => { if (await action('cut:trash', { id: cut.id })) { (onTrash || renderPage)(); toast('Mídia guardada na lixeira de notas.'); } };
+  if (onTrash) return card;
   card.querySelector('.cut-action').onclick=()=>openSourceComposer({kind:'cut',cutId:cut.id,quote:cut.title||'Imagem'});
-  card.querySelector('.cut-remove').onclick = async () => { if (await action('cut:trash', { id: cut.id })) { renderPage(); toast('Mídia guardada na lixeira de notas.'); } };
   card.querySelectorAll('[data-size]').forEach(button=>button.onclick=()=>changeMediaLayout('mediaLayoutResize',{noteId:currentNote().id,cutId:cut.id,width:Math.max(180,Math.min(600,cut.width+Number(button.dataset.size)*40))}));
   bindMediaDrag(card,cut);
   return card;
 }
 function fillCutPreview(card, cut) {
   const preview = card.querySelector('.cut-preview');
-  preview.innerHTML = `${cut.blobId && cut.kind !== 'pdf' ? `<img src="caderno-media://blob/${cut.blobId}" alt="${escape(cut.title || 'Mídia')}" draggable="false">` : ''}${cut.kind === 'pdf' ? `<button class="cut-open" title="Abrir PDF"><small>PDF · salvo no Caderninho</small><strong>${escape(cut.title)}</strong>${cut.description ? `<p>${escape(cut.description)}</p>` : '<p>Documento PDF</p>'}<span>Abrir PDF ↗</span></button>` : ''}${cut.kind === 'link' ? `<button class="cut-open" title="Abrir no navegador"><small>${escape(new URL(cut.url).hostname)}</small><strong>${escape(cut.title)}</strong>${cut.description ? `<p>${escape(cut.description)}</p>` : ''}<span>${cut.status === 'loading' ? 'Buscando metatags…' : cut.status === 'unavailable' ? 'Sem prévia · Abrir link ↗' : 'Abrir link ↗'}</span></button>` : ''}`;
+  preview.innerHTML = `${cut.blobId && cut.kind !== 'pdf' ? `<img src="caderno-media://blob/${cut.blobId}" alt="${escape(cut.title || 'Mídia')}" draggable="false" ${view === 'notes' ? '' : 'loading="lazy"'}>` : ''}${cut.kind === 'pdf' ? `<button class="cut-open" title="Abrir PDF"><small>PDF · salvo no Caderninho</small><strong>${escape(cut.title)}</strong>${cut.description ? `<p>${escape(cut.description)}</p>` : '<p>Documento PDF</p>'}<span>Abrir PDF ↗</span></button>` : ''}${cut.kind === 'link' ? `<button class="cut-open" title="Abrir no navegador"><small>${escape(new URL(cut.url).hostname)}</small><strong>${escape(cut.title)}</strong>${cut.description ? `<p>${escape(cut.description)}</p>` : ''}<span>${cut.status === 'loading' ? 'Buscando metatags…' : cut.status === 'unavailable' ? 'Sem prévia · Abrir link ↗' : 'Abrir link ↗'}</span></button>` : ''}`;
   const open = preview.querySelector('.cut-open'); if (open) open.onclick = () => window.notebook.openCut(cut.id).catch(error => toast(error.message));
 }
 function mountCollage(note) {
@@ -46,16 +50,21 @@ function importCuts(files,url,noteId=currentNote()?.id,placement=mediaWritingPos
   const note=state.notes.find(note=>note.id===noteId),history=pageHistories.get(noteId)||ensurePageHistory(note),baseline=history.current;
   return enqueueNoteMutation(()=>performMediaImport(files,url,noteId,placement,history,baseline),noteId);
 }
+// Shared by the note page and the home page. Each call answers with the snapshot that has the new card.
+function checkMediaFile(file) {
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+  if (!pdf && !/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Use PDF ou imagens PNG, JPEG ou WebP.');
+  if (file.size > (pdf ? 50 : 20) * 1024 * 1024) throw new Error(pdf ? 'Use um PDF de até 50 MB.' : 'Use uma imagem de até 20 MB.');
+  return pdf;
+}
+async function sendMedia(files, url, noteId, placement) {
+  for (const file of files) state = await window.notebook[checkMediaFile(file) ? 'pdf' : 'image']({ noteId, name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), placement });
+  if (url) state = await window.notebook.link({ noteId, url, placement });
+}
 async function performMediaImport(files, url, noteId, placement, history, baseline) {
   if (!noteId) return;
   try {
-    for (const file of files) {
-      const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-      if (!pdf && !/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Use PDF ou imagens PNG, JPEG ou WebP.');
-      if (file.size > (pdf ? 50 : 20) * 1024 * 1024) throw new Error(pdf ? 'Use um PDF de até 50 MB.' : 'Use uma imagem de até 20 MB.');
-      state = await window.notebook[pdf ? 'pdf' : 'image']({ noteId, name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), placement });
-    }
-    if (url) state = await window.notebook.link({ noteId, url, placement });
+    await sendMedia(files, url, noteId, placement);
     saved(); toast('Mídia adicionada. Arraste pela alça para posicionar.');
   } catch (error) { toast(error.message.replace(/^Error invoking remote method '[^']+': Error: /, '')); }
   finally {
@@ -92,5 +101,7 @@ window.notebook.onCutsUpdated(next => {
     if(incoming)for(const key of ['title','description','blobId','status'])cut[key]=incoming[key];
   } }
 
-  if (view === 'notes') currentNote()?.cuts.forEach(cut => { const card = document.querySelector(`[data-cut-id="${cut.id}"]`); if (card) fillCutPreview(card, cut); });
+  if (['notes', 'home', 'saved'].includes(view)) for (const card of document.querySelectorAll('#page-content .paper-cut[data-cut-id]')) {
+    const cut = state.notes.flatMap(note => note.cuts).find(item => item.id === card.dataset.cutId); if (cut?.kind === 'link') fillCutPreview(card, cut);
+  }
 });

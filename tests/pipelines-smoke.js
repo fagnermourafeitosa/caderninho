@@ -161,13 +161,13 @@
     async home(pipelineId) {
       await command('view:select', { view: 'home' }); view = state.activeView; render();
       await until(() => document.querySelector('#home-kanban .kanban'), 'home kanban');
-      const strips = [...document.querySelectorAll('#daily-overview .home-strip')].map(strip => strip.dataset.strip);
-      assert(JSON.stringify(strips) === JSON.stringify(['draft', 'graph', 'reminders', 'notes', 'pipeline']), 'Strip order: ' + strips);
+      const strips = [...document.querySelectorAll('#daily-overview [data-strip]')].map(strip => strip.dataset.strip);
+      assert(JSON.stringify(strips) === JSON.stringify(['draft', 'notes', 'pipeline']), 'Strip order: ' + strips);
       assert(document.querySelector('#home-kanban .kanban').dataset.pipelineId === pipelineId, 'Latest pipeline on home');
-      document.querySelector('[data-fold=notes]').click();
-      await until(() => state.homeFolded.notes === true, 'fold saved');
-      render(); await until(() => document.querySelector('[data-strip=notes] .home-strip-body'), 'home again');
-      assert(document.querySelector('[data-strip=notes] .home-strip-body').hidden, 'Folded after render');
+      document.querySelector('[data-fold=pipeline]').click();
+      await until(() => state.homeFolded.pipeline === true, 'fold saved');
+      render(); await until(() => document.querySelector('[data-strip=pipeline] .home-strip-body'), 'home again');
+      assert(document.querySelector('[data-strip=pipeline] .home-strip-body').hidden, 'Folded after render');
       return { strips };
     },
     async search(taskId) {

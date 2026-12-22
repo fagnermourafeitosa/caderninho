@@ -79,22 +79,62 @@ test('an unknown notebook is refused and nothing is written', t => {
 
 test('the snapshot carries the active notebook daily note so the home page renders from one state', t => {
   const { store, drafts, notebookId } = setup(t);
-  assert.deepEqual(store.snapshot().dailyDraft, { day: '2026-10-15', noteId: null });
+  assert.deepEqual(store.snapshot().dailyDraft, { day: '2026-10-15', noteId: null, days: [] });
   const { noteId } = drafts.startDailyDraft({ notebookId });
-  assert.deepEqual(store.snapshot().dailyDraft, { day: '2026-10-15', noteId });
+  assert.deepEqual(store.snapshot().dailyDraft, { day: '2026-10-15', noteId, days: [] });
   store.dispatch('notebook:create', { name: 'Trabalho', color: store.snapshot().notebookColors[1] });
-  assert.deepEqual(store.snapshot().dailyDraft, { day: '2026-10-15', noteId: null });
+  assert.deepEqual(store.snapshot().dailyDraft, { day: '2026-10-15', noteId: null, days: [] });
 });
 
-test('home sections fold under the new keys and the latest-note strip is gone', t => {
+// Spec 022: the snapshot tells the home page what to show for today.
+test('the snapshot describes today for the active notebook, even while a past day is open', t => {
+  const { store, drafts, notebookId, advance } = setup(t);
+  store.dispatch('note:create', { type: 'reminders', title: 'Ligar para a marcenaria' });
+  const reminder = store.snapshot().selected.reminders;
+  store.dispatch('schedule:activate', { id: reminder, due: new Date('2026-10-16T14:00:00').toISOString() });
+  advance(24 * 60 * 60 * 1000);
+  const daily = drafts.startDailyDraft({ notebookId }).noteId;
+  store.dispatch('note:update', { id: daily, body: 'Texto de hoje' });
+  const here = store.snapshot().todayPage;
+  assert.deepEqual(here.reminders.open.map(item => [item.title, item.notebook]), [['Ligar para a marcenaria', null]]);
+  assert.deepEqual(here.recent.map(item => item.title), ['Ideias de hoje'], 'the daily note is already on the sheet');
+
+  store.dispatch('notebook:create', { name: 'Trabalho', color: store.snapshot().notebookColors[1] });
+  const there = store.snapshot().todayPage;
+  assert.equal(there.reminders.open[0].notebook.id, notebookId);
+  assert.deepEqual(there.recent, []);
+
+  store.dispatch('day:select', { day: '2026-10-15' });
+  assert.equal(store.snapshot().daily.day, '2026-10-15');
+  assert.deepEqual(store.snapshot().todayPage, there);
+});
+
+test('the record of a past day does not depend on the active notebook', t => {
+  const { store, advance } = setup(t);
+  store.dispatch('note:create', { type: 'notes', title: 'Nota do primeiro caderno' });
+  store.dispatch('notebook:create', { name: 'Trabalho', color: store.snapshot().notebookColors[1] });
+  store.dispatch('note:create', { type: 'notes', title: 'Nota do trabalho' });
+  const first = store.snapshot().notebooks[0].id;
+  advance(24 * 60 * 60 * 1000);
+  store.dispatch('day:select', { day: '2026-10-15' });
+  const recorded = store.snapshot().daily.overview;
+  assert.deepEqual(recorded.recentNotes.slice(0, 2).map(note => note.title).sort(), ['Nota do primeiro caderno', 'Nota do trabalho']);
+  store.dispatch('notebook:select', { id: first });
+  assert.deepEqual(store.snapshot().daily.overview, recorded);
+});
+
+test('only the home kanban folds, and sections folded before spec 022 are shown again', t => {
   const { store } = setup(t);
-  store.setSetting('home_fold_latest', '1');
-  for (const strip of ['draft', 'graph', 'reminders', 'notes', 'pipeline']) store.dispatch('home:fold', { strip, folded: true });
-  assert.deepEqual(store.snapshot().homeFolded, { draft: true, graph: true, reminders: true, notes: true, pipeline: true });
-  assert.throws(() => store.dispatch('home:fold', { strip: 'latest', folded: true }), /Faixa inválida/);
+  const retired = ['latest', 'draft', 'graph', 'reminders', 'notes'];
+  for (const strip of retired) store.setSetting('home_fold_' + strip, '1');
+  store.dispatch('home:fold', { strip: 'pipeline', folded: true });
+  assert.deepEqual(store.snapshot().homeFolded, { pipeline: true });
+  for (const strip of retired) assert.throws(() => store.dispatch('home:fold', { strip, folded: true }), /Faixa inválida/, strip);
+  assert.throws(() => store.dispatch('home:fold', { strip: 'pipeline', folded: 'yes' }), /Faixa inválida/);
   const reopened = new Store(store.directory, { now: store.now });
   t.after(() => reopened.close());
-  assert.equal(reopened.getSetting('home_fold_latest'), undefined);
+  for (const strip of retired) assert.equal(reopened.getSetting('home_fold_' + strip), undefined, strip);
+  assert.deepEqual(reopened.snapshot().homeFolded, { pipeline: true });
 });
 
 // Spec 017: empty daily notes of past days go to the trash.
@@ -172,4 +212,59 @@ test('a swept daily note leaves the same trace as trashing a note by hand', t =>
   store.dispatch('note:trash', { id: manual });
   const trace = id => { const note = noteOf(store, id); return { trashed: note.trashed, deletedAt: note.deletedAt, updated: note.updated, events: store.db.prepare("SELECT action, at FROM activity_events WHERE entity_type='note' AND entity_id=? AND action='trash'").all(id).map(row => ({ ...row })) }; };
   assert.deepEqual(trace(swept), trace(manual));
+});
+
+// Spec 023: the previous days stay on the sheet, and the saved cards form one collection.
+const link = (store, noteId, id) => store.dispatch('cut:create', { id, noteId, kind: 'link', url: 'https://example.com', title: id });
+
+test('after the day turn, yesterday is the first previous day and today is blank', t => {
+  const { store, drafts, notebookId, advance } = setup(t);
+  const write = body => { const { noteId } = drafts.startDailyDraft({ notebookId }); store.dispatch('note:update', { id: noteId, body }); return noteId; };
+  const first = write('Primeiro dia'); advance(DAY);
+  const second = write('Segundo dia'); advance(DAY);
+  assert.deepEqual(store.snapshot().dailyDraft, { day: '2026-10-17', noteId: null, days: [{ day: '2026-10-16', noteId: second }, { day: '2026-10-15', noteId: first }] });
+  assert.equal(store.snapshot().todayPage.recent.some(page => [first, second].includes(page.id)), false, 'daily notes are on the sheet');
+  store.dispatch('note:trash', { id: second });
+  assert.deepEqual(store.snapshot().dailyDraft.days.map(item => item.noteId), [first]);
+  store.dispatch('notebook:create', { name: 'Trabalho', color: store.snapshot().notebookColors[1] });
+  assert.deepEqual(store.snapshot().dailyDraft.days, []);
+});
+
+test('a previous day counts when it has a title, a text or a card', t => {
+  const { store, drafts, notebookId, advance } = setup(t);
+  const day = change => { const { noteId } = drafts.startDailyDraft({ notebookId }); change(noteId); advance(DAY); return noteId; };
+  day(id => store.dispatch('note:update', { id, body: '  \n ' }));
+  const titled = day(id => store.dispatch('note:update', { id, title: 'Reunião' }));
+  const saved = day(id => link(store, id, 'video'));
+  day(() => {});
+  assert.deepEqual(store.snapshot().dailyDraft.days.map(item => item.noteId), [saved, titled]);
+  drafts.closePastDailyDrafts();
+  const { dailyDraft, savedCards } = store.snapshot();
+  assert.deepEqual(dailyDraft.days.map(item => item.noteId), [saved, titled]);
+  assert.deepEqual(savedCards, [{ id: 'video', noteId: saved }]);
+});
+
+test('the snapshot lists the saved cards of the active notebook, and a restored one comes back', t => {
+  const { store, notebookId, advance } = setup(t);
+  const id = store.snapshot().selected.notes;
+  link(store, id, 'older'); advance(1000); link(store, id, 'newer');
+  const saved = () => store.snapshot().savedCards.map(card => card.id);
+  assert.deepEqual(saved(), ['newer', 'older']);
+  store.dispatch('cut:trash', { id: 'newer' }); assert.deepEqual(saved(), ['older']);
+  store.dispatch('cut:restore', { id: 'newer' }); assert.deepEqual(saved(), ['newer', 'older']);
+  store.dispatch('note:trash', { id }); assert.deepEqual(saved(), []);
+  store.dispatch('note:restore', { id }); assert.deepEqual(saved(), ['newer', 'older']);
+  store.dispatch('notebook:create', { name: 'Trabalho', color: store.snapshot().notebookColors[1] });
+  assert.deepEqual(saved(), []);
+  store.dispatch('notebook:select', { id: notebookId }); assert.deepEqual(saved(), ['newer', 'older']);
+});
+
+test('the page of saved cards can be opened, and the app still starts on the home page', t => {
+  const { store } = setup(t);
+  store.dispatch('view:select', { view: 'saved' });
+  assert.equal(store.snapshot().activeView, 'saved');
+  const reopened = new Store(store.directory, { now: store.now });
+  t.after(() => reopened.close());
+  reopened.startSession();
+  assert.equal(reopened.snapshot().activeView, 'home');
 });

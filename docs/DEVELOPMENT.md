@@ -63,7 +63,7 @@ To validate only boards (spec 007): index, tool rail, post-it, symbol library, c
 npm run test:app -- --boards-only
 ```
 
-To validate only pipelines (spec 008): default columns, adding, renaming, moving and removing columns, the final-column guard, new tasks on top of the first column, a native drag between columns, the task modal (title, owner, description with the slash menu, a table and a dropped image served by `caderno-pipeline://`, comments added, edited and removed, column change and history), tasks created from a note selection and from `[]`, the home strips, search by comment text, the unsent-comment and empty-title guards, and a window close that waits for the pending task save:
+To validate only pipelines (spec 008): default columns, adding, renaming, moving and removing columns, the final-column guard, new tasks on top of the first column, a native drag between columns, the task modal (title, owner, description with the slash menu, a table and a dropped image served by `caderno-pipeline://`, comments added, edited and removed, column change and history), tasks created from a note selection and from `[]`, the home sections and the kanban folding, search by comment text, the unsent-comment and empty-title guards, and a window close that waits for the pending task save:
 
 ```sh
 npm run test:app -- --pipelines-only
@@ -75,11 +75,13 @@ To validate only the Settings page (spec 010): the sidebar, menu command and **A
 npm run test:app -- --settings-only
 ```
 
-To validate only the home page (spec 012): section order, graph card with refresh and empty state, recent-note cards, kanban, folding, the daily note (an editor on the page, one note created on the first character, autosave, one daily note per notebook) and the trashed daily note, the day turn with a pending save, and a past day without the daily note or graph:
+To validate only the home page (specs 022 and 023): section order, the date line and day navigation, recent pages, the reminder line, the notebook tabs, kanban folding, the daily note (an editor on the page, one note created on the first character, autosave, one daily note per notebook), the trashed daily note, the layout, the day turn with a pending save and with the cursor in the text, and a past day with its note. It also covers the previous days (editing, cutting, older days), a save that fails, links, images and PDFs pasted or dropped, and **Guardados**. The page fetch is replaced, so nothing reaches the network. The smoke pastes with the real clipboard and restores it at the end:
 
 ```sh
 npm run test:app -- --home-only
 ```
+
+`--saved-only` runs only the previous days, the pasted cards and **Guardados**.
 
 To validate only the window shell: the attached sidebar with the stitched binding, the collapse tab, traffic lights at the sidebar top or past the binding when collapsed, one 34 px height for toolbar controls, and the Nota menu per view:
 

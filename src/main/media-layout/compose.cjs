@@ -6,4 +6,7 @@ function createMediaLayout({store}) {
 function initializeImportedLayout(store,input) {
   require('./application/initialize-import.cjs')(sqliteLayoutRepository(store))(input);
 }
-module.exports={createMediaLayout,initializeImportedLayout};
+function followText(store,input) {
+  require('./application/follow-text.cjs')(sqliteLayoutRepository(store))(input);
+}
+module.exports={createMediaLayout,initializeImportedLayout,followText};

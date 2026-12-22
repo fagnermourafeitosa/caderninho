@@ -6,10 +6,13 @@ function renderNotebookTabs() {
   region.querySelectorAll('[data-book-tab]').forEach(button=>button.onclick=()=>openNotebook(button.dataset.bookTab));
   $('#notebook-tab-add').onclick=()=>openNotebookDialog();
 }
+// On the home page a tab shows that notebook's daily note (spec 022). The pending edit is saved first, while
+// its own notebook is still the active one; if that fails, the page stays with the text (spec 023).
 async function openNotebook(id) {
   cancelTurn();
+  if(view==='home') {await flushHomeDraft();if(homeDraftPending()) return;}
   if(!await action('notebook:select',{id})) return;
-  if(!['notes','tasks','reminders','boards'].includes(view)) {if(!await action('view:select',{view:'notes'})) return;}
+  if(!['home','saved','notes','tasks','reminders','boards'].includes(view)) {if(!await action('view:select',{view:'notes'})) return;}
   view=state.activeView; reminderEditor=false; render();
 }
 function notebookAssociation(note) {

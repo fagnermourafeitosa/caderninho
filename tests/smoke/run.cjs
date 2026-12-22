@@ -120,7 +120,7 @@ async function runHomeDraftDeletionSmoke(win) {
     if (result.field.includes('trecho apagável') || result.saved.includes('trecho apagável') || result.saved !== 'Início  fim') throw new Error(`${method} ${deletion} com seleção na nota do dia: ` + JSON.stringify(result));
   }
 }
-// Home (spec 012): rows, graph card, folding, then a past day stays read-only without the daily note or graph.
+// Home (specs 022 and 023): one sheet and the kanban, then a past day with its own note and no kanban.
 async function runHomeSmoke(win, store) {
   fs.mkdirSync(path.join(ROOT, 'artifacts'), { recursive: true });
   const home = await win.webContents.executeJavaScript(smokeScript('home-smoke.js'));
@@ -131,6 +131,7 @@ async function runHomeSmoke(win, store) {
   await new Promise(resolve => setTimeout(resolve, 100));
   fs.writeFileSync(path.join(ROOT, 'artifacts', 'pagina-do-dia.png'), (await win.webContents.capturePage()).toPNG());
   await runHomeDraftDeletionSmoke(win);
+  await require('./home-layout.cjs').runHomeLayoutSmoke(win);
   // Midnight with the app open: text typed just before is saved to that day's note, then the field is blank.
   // Spec 017: the note is saved empty first, so sweeping before the pending save would trash it and lose the text.
   const beforeMidnight = await win.webContents.executeJavaScript("(async()=>{state=await window.notebook.action('view:select',{view:'home'});view='home';render();const id=state.dailyDraft.noteId;await action('note:update',{id,body:'',editorDoc:[{type:'paragraph',runs:[{text:'',marks:{}}]}]},{history:false});render();const line=document.querySelector('.home-draft .task-editor .line-text');line.focus();putCaret(line,0);document.execCommand('insertText',false,'antes da meia-noite');return id;})()");
@@ -150,9 +151,12 @@ async function runHomeSmoke(win, store) {
   await win.webContents.executeJavaScript("(async () => { state = await window.notebook.state(); view = 'home'; render(); })()");
   await win.webContents.executeJavaScript(`document.querySelector('#daily-select').value=${JSON.stringify(home.day)};document.querySelector('#daily-select').dispatchEvent(new Event('change'));`);
   await new Promise(resolve => setTimeout(resolve, 100));
-  if (!await win.webContents.executeJavaScript(`state.daily.day===${JSON.stringify(home.day)}&&!document.querySelector('#daily-body')&&!document.querySelector('[data-strip="draft"],[data-strip="graph"]')&&[...document.querySelectorAll('[data-home-task]')].every(input=>input.disabled)`)) throw new Error('Página anterior não foi preservada para consulta');
+  if (!await win.webContents.executeJavaScript(`state.daily.day===${JSON.stringify(home.day)}&&!document.querySelector('#daily-body')&&document.querySelector('[data-strip="draft"] .task-editor')?.textContent.trim()&&!document.querySelector('[data-strip="pipeline"],[data-strip="day"]')`)) throw new Error('Página anterior não foi preservada para consulta');
+  // A past day shows its note and its record; ‹ and › move between days and Hoje returns.
+  const pastPage = await win.webContents.executeJavaScript(`(async()=>{const pause=()=>new Promise(resolve=>setTimeout(resolve,150));const strips=[...document.querySelectorAll('#daily-overview [data-strip]')].map(item=>item.dataset.strip).join();const back=!$('#daily-today').disabled&&!$('#daily-next').disabled&&!document.querySelector('[data-strip="reminders"] h2 button');$('#daily-next').click();await pause();const next=state.daily.day===state.daily.today;$('#daily-prev').click();await pause();const previous=state.daily.day===${JSON.stringify(home.day)};$('#daily-today').click();await pause();const today=state.daily.day===state.daily.today&&Boolean(document.querySelector('.home-draft'));$('#daily-prev').click();await pause();return {strips,back,next,previous,today};})()`);
+  if (JSON.stringify(pastPage) !== JSON.stringify({ strips: 'reminders,draft,notes', back: true, next: true, previous: true, today: true })) throw new Error('Dia anterior e navegação de dias: ' + JSON.stringify(pastPage));
   fs.writeFileSync(path.join(ROOT, 'artifacts', 'pagina-anterior.png'), (await win.webContents.capturePage()).toPNG());
-  store.now=actualNow; testHook.setObservedDay(store.dayKey());
+  store.now=actualNow; testHook.setObservedDay(store.dayKey()); await require('./home-saved.cjs').runHomeSavedSmoke({ ...testHook.context(), setObservedDay: testHook.setObservedDay });
   return home;
 }
 // Native Mac shell: menu commands, enablement per view and traffic lights that follow the book.
@@ -227,12 +231,12 @@ async function runSmoke() {
       }
       console.log('RELATED_RUNTIME_OK');app.quit();return;
     }
-    if(process.argv.includes('--bubble-only')){await require('./bubble.cjs').runBubbleSmoke({...testHook.context(),configure:testHook.configure});app.quit();return;}
+    if(process.argv.includes('--bubble-only')){await require('./bubble.cjs').runBubbleSmoke({...testHook.context(),configure:testHook.configure,setObservedDay:testHook.setObservedDay});app.quit();return;}
     if(process.argv.includes('--boards-only')){await runBoardsSmoke(win,smokeScript);app.quit();return;}
     if(process.argv.includes('--pipelines-only')){await runPipelinesSmoke(win,smokeScript);app.quit();return;}
     if(process.argv.includes('--settings-only')){await runSettingsSmoke(win,{configure:testHook.configure,store,related});app.quit();return;}
     if(process.argv.includes('--pages-only')){await runPagesSmoke(win);app.quit();return;}
-    if(process.argv.includes('--home-only')){await runHomeSmoke(win,store);console.log('HOME_SMOKE_OK');app.quit();return;}
+    if(process.argv.includes('--saved-only')){await require('./home-saved.cjs').runHomeSavedSmoke({...testHook.context(),setObservedDay:testHook.setObservedDay});app.quit();return;}  if(process.argv.includes('--home-only')){await runHomeSmoke(win,store);console.log('HOME_SMOKE_OK');app.quit();return;}
     if(process.argv.includes('--mac-shell-only')){await runMacShellSmoke(win);app.quit();return;}
     if(process.argv.includes('--diagram-only')){await runDiagramSmoke(win);app.quit();return;}
     if(process.argv.includes('--native-only')){await runNativeEditorSmoke(win);app.quit();return;}
@@ -266,15 +270,6 @@ async function runSmoke() {
       const result=await win.webContents.executeJavaScript('verifyRelatedSmoke()');
       if(result.errors.length)throw Error(result.errors.join('\n'));
       fs.mkdirSync(path.join(ROOT,'artifacts'),{recursive:true});fs.writeFileSync(path.join(ROOT,'artifacts','relacionados.png'),(await win.webContents.capturePage()).toPNG());
-      await win.webContents.executeJavaScript("$('#related-dialog').close();state.activeView='home';view='home';render();");
-      for(const [width,height] of [[1080,900],[1080,560],[800,560],[640,560]]){
-        win.setSize(width,height);await new Promise(resolve=>setTimeout(resolve,160));
-        const geometry=await win.webContents.executeJavaScript(`(async()=>{await refreshHomeRelated();const host=$('#home-related-content');const fixture=[.95,.8,.65,.5].map((score,i)=>({id:'size-'+i,score,title:'Nota relacionada '+i,type:'notes'}));renderRelatedGraph(latestHomeNote(),{results:fixture,status:'ready'},host,{openCenter:true});const r=host.querySelector('.related-graph').getBoundingClientRect(),svg=host.querySelector('.related-edges').getBoundingClientRect(),nodes=[...host.querySelectorAll('.related-node .small-icon,.related-node span,.related-node strong')].map(node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});const reminders=$('[data-strip="reminders"]').getBoundingClientRect(),card=$('[data-strip="graph"]').getBoundingClientRect();return {width:innerWidth,height:innerHeight,graph:[r.width,r.height],svg:[svg.width,svg.height],nodes,sideBySide:$('#daily-overview').clientWidth<=620||(card.right<=reminders.left+1&&Math.abs(card.top-reminders.top)<2)}})()`);
-        console.log('HOME_GRAPH_SIZE',JSON.stringify({window:[geometry.width,geometry.height],graph:geometry.graph}));
-        if(Math.abs(geometry.graph[0]-geometry.graph[1])>1||geometry.graph[0]<100)throw Error('Grafo da home foi comprimido');
-        if(!geometry.sideBySide)throw Error('Grafo deixou de ficar ao lado dos lembretes');
-        for(let i=0;i<geometry.nodes.length;i++)for(let j=i+1;j<geometry.nodes.length;j++){const a=geometry.nodes[i],b=geometry.nodes[j];if(a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y)throw Error('Nós do grafo da home se sobrepõem');}
-      }
       console.log('RELATED_SMOKE_OK',JSON.stringify(result));app.quit();return;
     }
     if(process.argv.includes('--notebooks-only')) {

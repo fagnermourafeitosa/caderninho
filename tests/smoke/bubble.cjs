@@ -21,7 +21,7 @@ function recordVisibility() {
   return () => Object.assign(proto, original);
 }
 
-async function runBubbleSmoke({ win, store, bubbleShell, bubbleWindow, configure }) {
+async function runBubbleSmoke({ win, store, setObservedDay, bubbleShell, bubbleWindow, configure }) {
   const restoreVisibility = recordVisibility();
   const run = script => win.webContents.executeJavaScript(script);
   const bubbleRun = script => bubbleWindow.contents().executeJavaScript(script);
@@ -48,7 +48,20 @@ async function runBubbleSmoke({ win, store, bubbleShell, bubbleWindow, configure
     for (const type of ['mouseDown', 'mouseUp']) bubbleWindow.contents().sendInputEvent({ type, x: 28, y: 28, button: 'left', clickCount: 1 });
     await until(() => bubbleShell.state() === 'open', 'abrir pela bolinha');
     if (!win.isVisible() || bubbleWindow.isVisible()) throw new Error('Abrir deve mostrar o caderno e esconder a bolinha');
-    await until(() => run("state.activeView === 'home' && Boolean(document.activeElement?.closest('#home-draft-editor')) && document.body.style.transform === ''"), 'nota do dia com o cursor');
+    await until(() => run("state.activeView === 'home' && Boolean(document.activeElement?.closest('.home-draft .home-editor')) && document.body.style.transform === ''"), 'nota do dia com o cursor');
+
+    // Spec 022: collapsed on a past day, it still opens on today, with the cursor in the daily note.
+    const clock = store.now, past = store.dayKey();
+    store.now = () => clock() + 24 * 60 * 60 * 1000; setObservedDay(store.dayKey());
+    await run(`(async () => { state = await window.notebook.action('day:select', { day: ${JSON.stringify(past)} }); view = 'home'; render(); })()`);
+    if (await run('state.daily.day') !== past) throw new Error('Smoke da bolinha deve recolher num dia passado');
+    bubbleShell.collapse();
+    await until(() => bubbleShell.state() === 'bubble', 'recolher num dia passado');
+    bubbleShell.expand();
+    await until(() => bubbleShell.state() === 'open', 'abrir depois de um dia passado');
+    await until(() => run("state.daily.day === state.daily.today && Boolean(document.activeElement?.closest('.home-draft .home-editor'))"), 'abrir a bolinha sempre em hoje');
+    store.now = clock; setObservedDay(store.dayKey());
+    await run("(async () => { state = await window.notebook.action('view:select', { view: 'home' }); view = 'home'; render(); })()");
 
     // A drag moves the bubble, saves where it landed, and the next collapse shows it there.
     let cursor = { x: expected.x + 28, y: expected.y + 28 };

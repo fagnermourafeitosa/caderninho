@@ -223,7 +223,7 @@ registerSettings(ipcMain, { getWindow: liveWindow, useCases: Object.fromEntries(
 registerEditorContextMenu(ipcMain, { getWindow: liveWindow, open: request => openEditorContextMenu(services.contextMenu)(request) });
 // Related use cases exist once SQLite is open.
 const relatedCall = name => input => related.useCases[name](input);
-registerRelated(ipcMain, { getWindow: liveWindow, useCases: Object.fromEntries(['queryRelated', 'readRelatedSettings', 'updateRelatedSettings', 'resetRelatedRanking', 'clearRelatedCache'].map(name => [name, relatedCall(name)])), retry: () => services.scheduleRelated(), refresh: () => related.refresh(), notify: () => { if (win && !win.isDestroyed()) win.webContents.send('related:updated'); } });
+registerRelated(ipcMain, { getWindow: liveWindow, useCases: Object.fromEntries(['queryRelated', 'readRelatedSettings', 'updateRelatedSettings', 'resetRelatedRanking', 'clearRelatedCache'].map(name => [name, relatedCall(name)])), retry: () => services.scheduleRelated(), notify: () => { if (win && !win.isDestroyed()) win.webContents.send('related:updated'); } });
 ipcMain.handle('notebook:state', () => store.snapshot());
 ipcMain.handle('notebook:export-pdf', async (_event,id) => {
   if(!flush())throw Error('Salve a última alteração antes de exportar.');

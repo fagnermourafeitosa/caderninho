@@ -23,6 +23,13 @@ function sqliteLayoutRepository(store) {
   return {
     read,
     initialize(noteId,work) { write(noteId,work(read(noteId))); },
+    // Every card of the note, trashed ones too, so a restored card returns to its place. Runs in the caller's transaction.
+    reanchor(noteId,work) {
+      const cards=store.db.prepare('SELECT id,anchor FROM cuts WHERE note_id=?').all(noteId).map(row=>({...row}));
+      if(!cards.length)return;
+      const update=store.db.prepare('UPDATE cuts SET anchor=? WHERE id=?');
+      work(cards).forEach((card,i)=>{if(card.anchor!==cards[i].anchor)update.run(card.anchor,card.id);});
+    },
     assertOwnership(noteId,ids) {
       for(const id of ids) {
         const row=store.db.prepare('SELECT note_id FROM cuts WHERE id=?').get(id);

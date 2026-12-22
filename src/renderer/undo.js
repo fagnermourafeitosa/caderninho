@@ -20,10 +20,18 @@ function editorSelection() {
   const span=selected.anchorNode?.parentElement?.closest('.line-text'),line=span?.closest('.writing-line');if(!line)return {field:'body',line:0,start:0,end:0};
   return {field:'body',line:lines.indexOf(line),cell:span.classList.contains('table-cell-text')?[...line.querySelectorAll('.table-cell-text')].indexOf(span):undefined,start:caretOffset(span),end:caretOffset(span,true)};
 }
+// The cards keep their place in the text (spec 023); the main process applies the same rule when it saves.
+// The same array comes back when no card moved: the history recognizes a pending layout by identity.
+function followedLayout(from,to) {
+  const before=from.mediaLayout||[];if(!before.length)return before;
+  const after=MediaLayoutDomain.follow(before,pageDocument.outline(from),pageDocument.outline(to));
+  return after.some((card,i)=>card.anchor!==before[i].anchor)?after:before;
+}
 function rememberNoteEdit(input,options={}) {
   const note = state?.notes.find(item => item.id === input.id); if (!note) return;
   const history = pageHistories.get(note.id) || ensurePageHistory(note), previous = history.current;
   const next = { title: input.title ?? previous.title, body: input.body ?? previous.body,editorDoc:Object.hasOwn(input,'editorDoc')?input.editorDoc:previous.editorDoc, selection: editorSelection(),mediaLayout:previous.mediaLayout };
+  if(next.mediaLayout)next.mediaLayout=followedLayout(previous,next);
   let group = Object.hasOwn(input, 'title') ? 'title' : 'body';
   if (group === 'body') {
     if (previous.body.split('\n').length !== next.body.split('\n').length) group = null;
@@ -75,7 +83,8 @@ function editPageHistory(direction) {
   if(!restored)return undoQueue;
   const intended=history.current;
   const textChanged=previous.title!==restored.title||previous.body!==restored.body||JSON.stringify(previous.editorDoc)!==JSON.stringify(restored.editorDoc);
-  const layoutChanged=JSON.stringify(previous.mediaLayout||[])!==JSON.stringify(restored.mediaLayout||[]);
+  // A layout step is what remains after the cards follow the restored text.
+  const layoutChanged=JSON.stringify(textChanged?followedLayout(previous,restored):previous.mediaLayout||[])!==JSON.stringify(restored.mediaLayout||[]);
   if(layoutChanged&&note.type==='notes') {
     try {
       const live=noteMediaPlacements(historyMediaNote(note,{current:previous}));
@@ -98,7 +107,7 @@ function editPageHistory(direction) {
       catch(error){toast(error.message);success=false;}
     }
     if(success&&textChanged) {
-      const input=note.type==='boards'?{id:note.id,title:restored.title}:{id:note.id,title:restored.title,body:restored.body,editorDoc:restored.editorDoc};
+      const input=note.type==='boards'?{id:note.id,title:restored.title}:{id:note.id,title:restored.title,body:restored.body,editorDoc:restored.editorDoc,...(layoutChanged&&{cardsPlaced:true})};
       success=await performAction('note:update',input,{history:false});
     }
     if(!success&&history.current===intended) {

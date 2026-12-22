@@ -1,5 +1,7 @@
-let mediaLayoutObserver,mediaLayoutFrame=0;
-function disposeMediaLayout() { mediaLayoutObserver?.disconnect();cancelAnimationFrame(mediaLayoutFrame);cancelMediaDrag(); }
+// One entry per editor with cards: the note page has one, the home page one for each day (spec 023).
+const mediaLayouts=new Map();
+function disposeEditorLayout(editor) { const layout=mediaLayouts.get(editor);if(!layout)return;layout.observer.disconnect();cancelAnimationFrame(layout.frame);mediaLayouts.delete(editor); }
+function disposeMediaLayout() { for(const editor of [...mediaLayouts.keys()])disposeEditorLayout(editor);cancelMediaDrag(); }
 function noteMediaPlacements(note) {
   return note.cuts.map(({id,groupId,position,anchor,side,width})=>({id,groupId,position,anchor,side,width}));
 }
@@ -13,13 +15,13 @@ function styleMediaGroup(group,projected) {
   group.style.marginLeft=projected.float==='right'?'18px':'0';group.style.marginRight=projected.float==='left'?'18px':'0';
   for(const card of projected.cards){const element=[...group.children].find(node=>node.dataset.cutId===card.id);element.style.width=card.pixels+'px';}
 }
-function mountMediaGroups(editor,note) {
-  mediaLayoutObserver?.disconnect();cancelAnimationFrame(mediaLayoutFrame);
+function mountMediaGroups(editor,note,makeCard=cutCard) {
+  disposeEditorLayout(editor);
   const placements=noteMediaPlacements(note);
   for(const cards of MediaLayoutDomain.groups(placements)) {
     const group=document.createElement('div');
     group.className='media-card-group';group.contentEditable='false';group.dataset.groupId=cards[0].groupId;
-    for(const card of cards)group.append(cutCard(note.cuts.find(cut=>cut.id===card.id)));
+    for(const card of cards)group.append(makeCard(note.cuts.find(cut=>cut.id===card.id)));
     const line=mediaAnchorLine(editor,note.body,cards[0].anchor);
     editor.insertBefore(group,line||null);
   }
@@ -33,12 +35,13 @@ function mountMediaGroups(editor,note) {
     }
   };
   let previousWidth=-1;
-  mediaLayoutObserver=new ResizeObserver(()=>{
+  const layout={frame:0,observer:new ResizeObserver(()=>{
     const width=editor.clientWidth;
     if(width===previousWidth)return;
-    previousWidth=width;cancelAnimationFrame(mediaLayoutFrame);
-    mediaLayoutFrame=requestAnimationFrame(update);
-  });mediaLayoutObserver.observe(editor);
+    previousWidth=width;cancelAnimationFrame(layout.frame);
+    layout.frame=requestAnimationFrame(update);
+  })};
+  mediaLayouts.set(editor,layout);layout.observer.observe(editor);
 }
 function refreshMediaGroups(note) {
   const editor=$('#note-body');if(!editor?.classList.contains('collage-editor'))return;

@@ -219,12 +219,12 @@ test('the snapshot carries searchable task text and the notebook of each pipelin
   assert.equal(store.snapshot().pipelines[0].notebookId, store.snapshot().activeNotebook);
 });
 
-test('home strip folding is stored per strip', t => {
+test('the fold of the home kanban is stored', t => {
   const { store } = setup(t);
-  store.dispatch('home:fold', { strip: 'notes', folded: true });
-  assert.deepEqual(store.snapshot().homeFolded, { draft: false, graph: false, reminders: false, notes: true, pipeline: false });
+  store.dispatch('home:fold', { strip: 'pipeline', folded: true });
+  assert.deepEqual(store.snapshot().homeFolded, { pipeline: true });
   assert.throws(() => store.dispatch('home:fold', { strip: 'tasks', folded: true }), /Faixa inválida/);
-  assert.throws(() => store.dispatch('home:fold', { strip: 'notes', folded: 'yes' }), /Faixa inválida/);
+  assert.throws(() => store.dispatch('home:fold', { strip: 'pipeline', folded: 'yes' }), /Faixa inválida/);
 });
 
 test('the daily overview no longer lists tasks', t => {

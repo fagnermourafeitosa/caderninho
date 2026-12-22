@@ -2,6 +2,7 @@
 const { SqliteDailyDraftRepository } = require('./infrastructure/sqlite-daily-draft-repository.cjs');
 const { openDailyDraft } = require('./application/open-daily-draft.cjs');
 const { startDailyDraft } = require('./application/start-daily-draft.cjs');
+const { listDailyNotes } = require('./application/list-daily-notes.cjs');
 const { closePastDailyDrafts } = require('./application/close-past-daily-drafts.cjs');
 
 function createDailyDraftUseCases({ store }) {
@@ -13,4 +14,10 @@ function createDailyDraftUseCases({ store }) {
   };
 }
 
-module.exports = { createDailyDraftUseCases };
+// Read model for the snapshot: today's daily note, the previous days to show, and which notes are daily notes.
+function dailyDraftState(store, notebookId) {
+  const repository = new SqliteDailyDraftRepository(store), { all, filled } = listDailyNotes(repository)({ notebookId });
+  return { dailyDraft: { ...openDailyDraft(repository)({ notebookId }), days: filled }, dailyNoteIds: all.map(item => item.noteId) };
+}
+
+module.exports = { createDailyDraftUseCases, dailyDraftState };

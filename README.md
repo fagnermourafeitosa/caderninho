@@ -69,9 +69,9 @@ Algumas ideias não cabem em linhas. No quadro, você espalha post-its, liga tud
 
 ## O seu dia numa página
 
-A primeira tela, **Caderninho**, junta o que importa hoje: a **nota do dia**, um espaço para escrever direto na página, salvo enquanto você digita (uma por caderno, por dia); as páginas ligadas à última nota ao lado dos lembretes de hoje; as últimas notas; e a lista de tarefas mais recente (dá para avançar as tarefas ali mesmo). Cada parte pode ser recolhida.
+A primeira tela, **Caderninho**, é uma folha para escrever e guardar. Cole um link e ele vira um **cartão com título e imagem** no meio do texto; escreva em volta como quiser, que tudo se salva sozinho. **O que você deixou ontem continua logo abaixo**, pronto para seguir escrevendo, e **Ver todos os guardados** reúne os links, as imagens e os PDFs do caderno numa página só. O próximo lembrete do dia aparece em uma linha no topo, e a lista de tarefas mais recente fica embaixo (dá para avançar as tarefas ali mesmo).
 
-![Página do dia com a nota do dia, as conexões da última nota ao lado dos lembretes de hoje, as últimas notas e a lista de tarefas mais recente](docs/images/pagina-do-dia.png)
+![Página do dia com a data escrita à mão, o próximo lembrete em uma linha, a nota do dia com um link guardado como cartão com imagem, a nota de ontem logo abaixo e a lista de tarefas mais recente](docs/images/pagina-do-dia.png)
 
 No dia seguinte começa uma página nova, e as anteriores ficam guardadas como estavam: o que estava agendado e as notas daquele dia. É um diário que você nunca precisou escrever.
 

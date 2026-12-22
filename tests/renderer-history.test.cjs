@@ -120,3 +120,26 @@ test('Fixed-width Undo projects live cards immediately so another resize can que
   assert.equal(editor.saved().cuts.find(card=>card.id==='imported').width,180);
   assert.equal(editor.displayed().find(card=>card.id==='imported').width,180);
 });
+
+test('Undo and redo of text above a card keep the card at its paragraph',async()=>{
+  const card={id:'card',groupId:'card',position:0,anchor:1,side:'right',width:240};
+  const page=rendererHistory({body:'first\nabout the link',cuts:[card]});
+  await page.write('first\nnew line\nabout the link');
+  assert.equal(page.saved().cuts[0].anchor,2);
+  await page.undo();
+  assert.deepEqual([page.saved().body,page.saved().cuts[0].anchor],['first\nabout the link',1]);
+  await page.redo();
+  assert.deepEqual([page.saved().body,page.saved().cuts[0].anchor],['first\nnew line\nabout the link',2]);
+});
+
+test('Undo of a removed paragraph brings its card back to it, after a resize in between',async()=>{
+  const card={id:'card',groupId:'card',position:0,anchor:2,side:'right',width:240};
+  const page=rendererHistory({body:'a\nb\nabout the link\nc',cuts:[card]});
+  await page.resize(300);
+  await page.write('a\nc');
+  assert.equal(page.saved().cuts[0].anchor<2,true);
+  await page.undo();
+  assert.deepEqual([page.saved().cuts[0].anchor,page.saved().cuts[0].width],[2,300]);
+  await page.undo();
+  assert.deepEqual([page.saved().cuts[0].anchor,page.saved().cuts[0].width],[2,240]);
+});

@@ -6,7 +6,7 @@ Os nomes de botões e menus aparecem em negrito, exatamente como estão no app.
 
 ## Comece por aqui
 
-Abra o **Caderninho.app**. A primeira tela, **Caderninho**, mostra a **Nota do dia** (um espaço para escrever direto na página), as **Conexões** da última nota ao lado dos **Lembretes de hoje**, as **Últimas notas** e o kanban do pipeline mais recente.
+Abra o **Caderninho.app**. A primeira tela, **Caderninho**, mostra a data de hoje, a **Nota do dia** (um espaço para escrever e colar links direto na página), o que você escreveu nos **dias anteriores**, as páginas **Recentes** e o kanban do pipeline mais recente. O cursor já começa na nota do dia.
 
 Para escrever, abra **Notas**: a seção abre na lista das suas notas. Clique numa nota para abri-la, ou em **+ Nova nota** para começar uma. Dê um título e comece. As mudanças são salvas automaticamente no seu computador. Se algo falhar, o app mostra um aviso.
 
@@ -30,7 +30,7 @@ Na própria página, o nome do caderno abaixo do título, ao lado das datas, per
 
 | Seção | Para quê |
 | --- | --- |
-| **Caderninho** | Visão do dia: nota do dia, conexões da última nota, lembretes de hoje, últimas notas e kanban do pipeline mais recente. |
+| **Caderninho** | Visão do dia: nota do dia, dias anteriores, páginas recentes, lembretes de hoje e kanban do pipeline mais recente. |
 | **Cadernos** | Criar, editar, abrir e remover cadernos. |
 | **Notas** | Texto livre, categorias, imagens, cartões de link e tarefas criadas a partir do texto. |
 | **Tarefas** | Pipelines: quadros kanban com colunas configuráveis, onde cada tarefa é um card. |
@@ -38,19 +38,21 @@ Na própria página, o nome do caderno abaixo do título, ao lado das datas, per
 | **Quadros** | Um papel sem fim para post-its, formas, setas, frames, imagens e texto solto. |
 | **Lixeira** | Páginas, pipelines, tarefas e mídias removidas, separadas por tipo e recuperáveis. |
 
-**Notas**, **Tarefas** e o calendário de **Lembretes** mostram o caderno selecionado. A visão do dia e a lixeira reúnem todos os cadernos. Os alertas continuam funcionando mesmo quando você está em outro caderno.
+**Notas**, **Tarefas** e o calendário de **Lembretes** mostram o caderno selecionado. Na página do dia, as notas dos dias, os guardados, as páginas recentes e o kanban são do caderno selecionado; os lembretes são de todos. A lixeira reúne todos os cadernos. Os alertas continuam funcionando mesmo quando você está em outro caderno.
 
 ### Página do dia
 
-A página de hoje é feita de seções, de cima para baixo:
+No topo fica a data de hoje, escrita à mão. Embaixo dela vem uma folha só, com a nota do dia, os dias anteriores e as páginas recentes. O kanban fica no fim.
 
-- **Nota do dia**: escreva direto na página, com o mesmo editor das tarefas (blocos, `/`, formatação, listas e tabelas). A nota é criada quando você digita a primeira letra e salva sozinha enquanto você escreve. Cada caderno tem a sua nota do dia: ao trocar de caderno, aparece a nota daquele caderno (ou o campo em branco), e ao voltar a sua nota continua lá. Ela é uma nota comum: aparece em **Notas**, nas **Últimas notas** e na busca. No dia seguinte, o campo começa em branco. Se a nota de um dia que já passou ficou vazia (sem título, sem texto e sem mídia), ela vai para a **Lixeira** na virada do dia ou quando você abre o app; dali dá para restaurá-la. Se ela for para a lixeira, a próxima letra começa outra. Ela começa **sem título**; para dar um nome, escreva o título na página da nota. **Ir para nota →**, no topo do card, abre a nota (fica desativado até a primeira letra). Para adicionar mídia, diagramas ou ações na margem, abra a nota.
-- **Conexões**: o grafo da nota atualizada mais recentemente no caderno. Enquanto você escreve a nota do dia, ele espera você parar de digitar por alguns segundos antes de recalcular; o botão de recalcular faz isso na hora. O título no topo do card abre a nota. Sem nenhuma nota no caderno, o card não aparece.
-- **Lembretes de hoje**: os alertas do dia, ao lado das conexões.
-- **Últimas notas**: as três notas mais recentes, em cards.
-- **Kanban**: o pipeline criado mais recentemente no caderno. Você arrasta cards entre colunas e clica num card para abrir a tarefa, como na página do pipeline; **Abrir pipeline** leva ao quadro inteiro. Sem pipelines, aparece **+ Novo pipeline**.
+- **Nota do dia**: escreva direto na página, com o mesmo editor das tarefas (blocos, `/`, formatação, listas e tabelas). O espaço cresce com o texto. A nota é criada quando você digita a primeira letra ou cola um link, e salva sozinha enquanto você escreve. Se um salvamento falhar, o texto continua na página até ser salvo. Cada caderno tem a sua nota do dia: ao trocar de caderno pelas abas, você continua na página do dia e aparece a nota daquele caderno. Ela é uma nota comum: aparece em **Notas** e na busca. Ela começa **sem título**; para dar um nome, escreva o título na página da nota. **Ir para nota →** abre essa página, que também permite posicionar mídias, inserir diagramas e criar ações na margem.
+- **Links, imagens e PDFs**: cole um link sozinho e ele vira um cartão no texto, com o título e a imagem do site. Escreva em volta dele, onde quiser. Você também pode colar uma imagem ou soltar imagens e PDFs na página. Se nenhum campo estiver selecionado, **⌘V** coloca o que você copiou no fim da nota do dia. Um texto com um endereço no meio continua texto; **⌘+clique** abre o endereço. Se o cartão não puder ser criado, o endereço fica no texto. Passe o mouse no cartão para ver **Mover para a lixeira**.
+- **Dias anteriores**: o que você deixou ontem continua logo abaixo da nota de hoje, com os cartões, e você pode seguir escrevendo ali mesmo. Aparecem os três últimos dias com conteúdo; **Ver dias anteriores** mostra mais cinco de cada vez. Um dia comprido aparece cortado, com **Mostrar tudo**. Se a nota de um dia que já passou ficou vazia (sem título, sem texto e sem mídia), ela vai para a **Lixeira** na virada do dia ou quando você abre o app; dali dá para restaurá-la.
+- **Ver todos os guardados**: abre **Guardados**, com todos os links, imagens e PDFs das notas do caderno, do mais novo ao mais antigo. Clicar num cartão abre o link no navegador, o PDF no leitor ou, no caso de uma imagem, a nota dela. Embaixo de cada um ficam a data e a nota de onde veio. Abrir um cartão não muda nada: ele continua no lugar.
+- **Recentes**: até três notas ou quadros do caderno em que você mexeu por último, com a data. As notas dos dias não se repetem aqui. **Ver todas** abre a lista de notas.
+- **Lembretes**: quando há algum para hoje, o próximo aparece em uma linha acima da folha. Os lembretes são de todos os cadernos; o nome do caderno aparece quando é outro, e **Horário passou** marca o que ficou para trás. **+ 2**, por exemplo, mostra os outros dois ali mesmo, inclusive os que já tocaram. Em dias sem lembretes, a linha não aparece.
+- **Kanban**: o pipeline criado mais recentemente no caderno. Você arrasta cards entre colunas e clica num card para abrir a tarefa, como na página do pipeline; **Abrir pipeline** leva ao quadro inteiro. A seta à esquerda recolhe ou abre o kanban, e o app lembra essa escolha. Sem pipelines, aparece **+ Novo pipeline**.
 
-A seta à esquerda de cada seção a recolhe ou abre, e o app lembra essa escolha. No dia seguinte, a página anterior (lembretes e últimas notas) continua disponível no seletor de datas. Os dias anteriores são somente leitura e não mostram a nota do dia nem as conexões; escolha **Hoje** para voltar ao dia atual.
+Para ver outro dia, clique na data e escolha na lista, ou use as setas **‹** e **›** ao lado dela. **Hoje** volta ao dia atual. A página de um dia que passou mostra os lembretes daquele dia, a nota do dia inteira, que você pode editar, e as notas recentes de então. O kanban não aparece.
 
 ### Categorias
 
@@ -138,13 +140,13 @@ Comece uma linha com `[]` ou `[ ]` seguido de espaço para criar uma **tarefa** 
 
 ## Imagens, PDFs e links
 
-Em **Notas**, use **Adicionar mídia** no menu **⋯** ou pressione **⇧⌘M**, cole uma imagem ou um link no texto, ou arraste imagens, PDFs e links para a página. Os arquivos aceitos são imagens **PNG, JPEG e WebP** de até **20 MB** cada, e documentos **PDF** de até **50 MB**.
+Na **página do dia**, cole ou solte links, imagens e PDFs direto no texto. Em **Notas**, use **Adicionar mídia** no menu **⋯** ou pressione **⇧⌘M**, cole uma imagem ou um link no texto, ou arraste imagens, PDFs e links para a página. Os arquivos aceitos são imagens **PNG, JPEG e WebP** de até **20 MB** cada, e documentos **PDF** de até **50 MB**.
 
-Use the **Arraste** handle to place media beside a paragraph or another card. A translucent card-shaped mask shows the destination before you release, including empty space beside another card. Cards start at 240 px wide and keep their chosen width when the window changes. **− / +** adjusts one card by 40 px within 180–600 px; joining cards preserves each card's width. Text flows beside a card or group when space permits and continues below it.
+Use a alça **Arraste** para colocar uma mídia ao lado de um parágrafo ou de outro cartão. Uma máscara transparente mostra o destino antes de você soltar, inclusive o espaço vazio ao lado de outro cartão. Os cartões começam com 240 px de largura e mantêm a largura escolhida quando a janela muda. **− / +** ajusta um cartão de 40 em 40 px, entre 180 e 600 px; juntar cartões mantém a largura de cada um. O texto corre ao lado do cartão quando há espaço e continua embaixo dele. Quando você escreve ou apaga linhas, o cartão acompanha o parágrafo dele.
 
-Cards wrap onto subsequent rows in a narrow window and return to their intended arrangement when you widen it. If a single card is wider than the viewport, only its displayed width is capped; its saved width and image proportions remain intact. Pasting inserts beside the current paragraph without splitting its text; dropping uses the indicated destination. The media dialog remembers the writing position from before it opened. In tables, code and diagrams, insertion anchors before the block.
+Em janelas estreitas, os cartões passam para as linhas seguintes e voltam ao arranjo original quando você alarga a janela. Se um cartão for mais largo que a página, só a largura exibida diminui; a largura salva e as proporções da imagem não mudam. Colar insere a mídia ao lado do parágrafo atual, sem dividir o texto; soltar usa o destino indicado. A janela de mídia lembra onde você estava escrevendo. Em tabelas, códigos e diagramas, a mídia entra antes do bloco.
 
-Each completed move or width adjustment supports undo and redo. Layout history does not restore deleted cards. Undo keeps newer cards in place and restores historical widths without resizing neighboring cards. PDF export preserves the card grouping and order with wrapping adapted to the printable width.
+Cada movimento ou ajuste de largura pode ser desfeito e refeito. Desfazer não traz de volta um cartão apagado: use a **Lixeira**. Desfazer também mantém no lugar os cartões mais novos e devolve a largura anterior sem mexer nos vizinhos. O PDF exportado mantém os grupos e a ordem dos cartões, com as quebras ajustadas à largura da folha.
 
 Os cartões de link guardam o título, a descrição e a imagem obtidos das metatags do site. Depois de criada, a prévia fica disponível sem internet. Clicar no cartão abre o endereço no navegador. Sites sem metadados ou que exigem login podem aparecer sem prévia. Os cartões não se atualizam sozinhos.
 

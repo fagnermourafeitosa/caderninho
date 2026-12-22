@@ -15,11 +15,12 @@
   const clear = () => { const style = body().style; style.transform = style.transformOrigin = style.transition = style.opacity = ''; placeWindowButtons(); };
   // Each message starts a new turn; a callback from an older turn does nothing.
   const later = (current, ms, callback) => setTimeout(() => { if (current === turn) callback(); }, ms);
+  // Always today (spec 022): selecting the home view also leaves a past day. Already there, nothing is redrawn.
   async function landOnDailyNote() {
     cancelTurn();
-    if (state.activeView !== 'home' && await action('view:select', { view: 'home' })) { view = state.activeView; render(); }
+    if ((state.activeView !== 'home' || !homeIsLive()) && await action('view:select', { view: 'home' })) { view = state.activeView; render(); }
   }
-  const focusDailyNote = () => { if (daily && view === 'home') homeDraft?.session.focus(); };
+  const focusDailyNote = () => { if (daily && view === 'home') todayDraft()?.session.focus(); };
 
   window.notebook.onBubble(async message => {
     const current = ++turn;

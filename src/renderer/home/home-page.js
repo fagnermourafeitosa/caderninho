@@ -1,27 +1,12 @@
-// Home page (spec 012): header, day navigation and the rows, top to bottom: daily note, graph beside
-// today's reminders, recent notes, kanban. Past days are read-only: reminders and recent notes only.
-function latestHomeNote() {
-  return state.notes.map((note,index)=>({note,index})).filter(({note})=>note.type==='notes'&&!note.trashed&&note.notebookId===state.activeNotebook).sort((a,b)=>new Date(b.note.updated||b.note.created||0)-new Date(a.note.updated||a.note.created||0)||b.index-a.index)[0]?.note;
+// Home page (specs 022 and 023): one sheet with today's note, the previous days and the recent pages, the next
+// reminder in one line above it and the kanban below. A past day shows its own note and the record of that day.
+// A plain section: a small heading, an optional link beside it and its rows. Only the kanban folds.
+function homeSection(strip, heading, meta, body, extra = '') {
+  return `<section class="home-section ${extra}" data-strip="${strip}"><div class="home-heading"><h2>${heading}</h2>${meta}</div>${body}</section>`;
 }
-// Home sections fold from their chevron and remember it (settings in SQLite).
-function homeStrip(strip, heading, meta, body, extra = '') {
-  const folded = Boolean(state.homeFolded?.[strip]);
-  return `<section class="home-strip ${extra}" data-strip="${strip}"><div class="daily-section-heading home-strip-heading"><button type="button" class="strip-fold" data-fold="${strip}" aria-expanded="${!folded}" aria-label="${folded ? 'Abrir' : 'Recolher'} ${escape(heading.label)}" title="${folded ? 'Abrir' : 'Recolher'}"><svg class="small-icon ${folded ? '' : 'chevron-open'}" aria-hidden="true"><use href="#icon-chevron"/></svg></button><h2>${icon(heading.icon)}<span>${escape(heading.label)}</span></h2><span class="strip-meta">${meta}</span></div><div class="home-strip-body" ${folded ? 'hidden' : ''}>${body}</div></section>`;
-}
+let homeOpened = false;
 const homeIsLive = () => state.daily.day === state.daily.today;
-function bindHomeStrips(root = document) {
-  root.querySelectorAll('[data-fold]').forEach(button => button.onclick = async () => {
-    const strip = button.dataset.fold, folded = !state.homeFolded?.[strip];
-    if (!await action('home:fold', { strip, folded })) return;
-    const section = button.closest('.home-strip');
-    section.querySelector('.home-strip-body').hidden = folded;
-    button.setAttribute('aria-expanded', String(!folded)); button.title = folded ? 'Abrir' : 'Recolher';
-    button.querySelector('svg').classList.toggle('chevron-open', !folded);
-    if (!folded && strip === 'graph') refreshHomeRelated();
-  });
-}
 function bindHomePanels(root = document) {
-  bindHomeStrips(root);
   root.querySelectorAll('[data-home-note]').forEach(button => button.onclick = async () => {
     if(button.dataset.sourceGo){await openSourceOrigin(button.dataset.sourceGo);return;}
     const note = state.notes.find(note => note.id === button.dataset.homeNote && !note.trashed);
@@ -30,32 +15,45 @@ function bindHomePanels(root = document) {
   });
   root.querySelectorAll('[data-home-view]').forEach(button => button.onclick = async () => { if (await action('view:select', { view: button.dataset.homeView })) { view = state.activeView; render(); } });
 }
-// Reminders and recent notes follow every save; the daily note and the graph keep their own refresh.
+// Alerts, saved cards and changes that arrive from outside redraw only these rows, never an editor.
 function refreshHomePanels() {
   if (view !== 'home' || !$('#home-reminders-strip')) return;
-  $('#home-reminders-strip').innerHTML = homeRemindersSection(); bindHomePanels($('#home-reminders-strip'));
+  renderHomeReminders();
   $('#home-notes-strip').innerHTML = homeRecentNotesSection(); bindHomePanels($('#home-notes-strip'));
+  const collection = document.querySelector('[data-home-view="saved"]'); if (collection) collection.hidden = !state.savedCards.length;
 }
 function dayLabel(day, long = false) {
   return new Intl.DateTimeFormat('pt-BR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(day + 'T12:00:00'));
 }
+// The date is the page heading; the native day menu lies over it, so a click or the keyboard opens it.
+function homeDateLine(daily, index) {
+  const options = daily.days.map(day => `<option value="${day}" ${day === daily.day ? 'selected' : ''}>${day === daily.today ? 'Hoje · ' : ''}${dayLabel(day)}</option>`).join('');
+  const live = homeIsLive(), arrow = (id, label, disabled) => `<button type="button" id="${id}" aria-label="${label}" title="${label}" ${disabled ? 'disabled' : ''}>${icon('chevron')}</button>`;
+  return `<div class="home-date-line"><div class="home-date"><h1 class="daily-date">${escape(textFormat.sentenceCase(dayLabel(daily.day, true)))}</h1><select id="daily-select" aria-label="Escolher outro dia" title="Escolher outro dia">${options}</select></div><div class="home-days">${arrow('daily-prev', 'Dia anterior', index >= daily.days.length - 1)}<button type="button" id="daily-today" ${live ? 'disabled' : ''}>Hoje</button>${arrow('daily-next', 'Dia seguinte', index <= 0)}</div></div>`;
+}
 function renderHome() {
-  const daily = state.daily, history = !homeIsLive(), index = daily.days.indexOf(daily.day);
-  const today = history ? '' : `<div id="home-draft-strip"></div>`;
-  const pair = `<div class="home-pair">${history ? '' : homeGraphSection()}<div id="home-reminders-strip"></div></div>`;
-  $('#page-content').innerHTML = `<div class="view-toolbar daily-toolbar"><span class="toolbar-left"><label class="daily-picker"><select id="daily-select" aria-label="Consultar páginas anteriores">${daily.days.map(day => `<option value="${day}" ${day === daily.day ? 'selected' : ''}>${day === daily.today ? 'Hoje · ' : ''}${dayLabel(day)}</option>`).join('')}</select></label>${history ? `<button id="daily-today">${icon('home')}<span>Voltar a hoje</span></button>` : ''}</span><span class="toolbar-right"><button id="new-note" class="add-note toolbar-action toolbar-primary" title="Nova nota" aria-label="Nova nota">${icon('add')}<span>Nova nota</span></button></span></div><div class="daily-heading"><span class="daily-date">${escape(textFormat.sentenceCase(dayLabel(daily.day, true)))}</span></div><div id="daily-overview" class="daily-overview">${today}${pair}<div id="home-notes-strip"></div>${history ? '' : '<div id="home-pipeline-strip"></div>'}</div><div class="daily-bottom"><span></span><div class="note-pager"><button id="daily-prev" aria-label="Dia anterior" ${index >= daily.days.length - 1 ? 'disabled' : ''}>${icon('chevron')}</button><button id="daily-next" aria-label="Dia seguinte" ${index === 0 ? 'disabled' : ''}>${icon('chevron')}</button></div></div>`;
-  $('#page-number').textContent = daily.day.slice(8);
+  const daily = state.daily, live = homeIsLive(), index = daily.days.indexOf(daily.day);
+  const toolbar = `<div class="view-toolbar"><span class="toolbar-left"></span><span class="toolbar-right"><button id="new-note" class="add-note toolbar-action toolbar-primary" title="Nova nota" aria-label="Nova nota">${icon('add')}<span class="toolbar-action-label">Nova nota</span></button></span></div>`;
+  const overview = `<div id="daily-overview" class="daily-overview"><div id="home-reminders-strip"></div><div class="home-sheet"><div id="home-draft-strip"></div><div id="home-days-strip"></div><div id="home-notes-strip"></div></div>${live ? '<div id="home-pipeline-strip"></div>' : ''}</div>`;
+  disposeMediaLayout(); releaseHomeDrafts();
+  $('#page-content').innerHTML = toolbar + homeDateLine(daily, index) + overview;
   $('#new-note').onclick = createNote;
   const select = async day => { if (await action('day:select', { day })) renderHome(); };
   $('#daily-select').onchange = event => select(event.target.value);
   $('#daily-prev').onclick = () => select(daily.days[index + 1]); $('#daily-next').onclick = () => select(daily.days[index - 1]);
-  if ($('#daily-today')) $('#daily-today').onclick = () => select(daily.today);
-  bindHomePanels($('#daily-overview')); renderHomeDraft(); renderHomePipeline(); refreshHomePanels(); updateTemporalLabels(); refreshHomeRelated();
+  $('#daily-today').onclick = () => select(daily.today);
+  closeHomeReminders(); renderHomeNote(); renderHomeDays(); renderHomePipeline(); bindHomePanels($('#home-draft-strip')); refreshHomePanels(); updateTemporalLabels();
+  // The cursor starts in today's note when the app opens.
+  if (!homeOpened && live) todayDraft().session.focus();
+  homeOpened = true;
 }
-// Spec 017: past days close only after the pending daily note edit is saved, so it is never swept mid-save.
+// Spec 017: past days close only after the pending texts are saved, so a note is never swept mid-save. While a text
+// cannot be saved the page stays as it is. The cursor goes back to the text, which is now a previous day (spec 023).
 window.notebook.onDayUpdated(async next => {
   await flushHomeDraft();
+  if (homeDraftPending()) return;
   try { state = (await window.notebook.dailyDraftClosePastDays()).state; }
-  catch (error) { state = next; toast(error.message.replace(/^Error invoking remote method '[^']+': Error: /, '')); }
-  if (view === 'home') renderHome();
+  catch (error) { state = next; homeError(error); }
+  if (view !== 'home') return;
+  const caret = homeCaret(); renderHome(); restoreHomeCaret(caret);
 });

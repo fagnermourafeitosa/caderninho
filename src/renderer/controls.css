@@ -9,7 +9,7 @@
   --control-danger:#b9796c;
 }
 :is(.view-toolbar,.notebook-actions,.trash-actions,.trash-tabs,.schedule-fields,
-    .schedule-status,.calendar-navigation,.entry-form,.source-card-footer) button,.primary,.daily-link,.category-add{
+    .schedule-status,.calendar-navigation,.entry-form,.source-card-footer) button,.primary,.category-add{
   display:inline-flex;
   align-items:center;
   gap:var(--control-gap);

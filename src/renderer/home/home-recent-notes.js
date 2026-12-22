@@ -1,6 +1,9 @@
-// Home: the three most recent notes as cards.
+// Home: the recent pages (spec 022). Today they come selected from the main process; a past day shows its record.
+const shortDay = value => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(value));
+const recordedPages = () => state.daily.overview.recentNotes.slice(0, 3).map(note => ({ id: note.id, title: note.title || note.body.trim() || 'Sem título', updated: note.updated }));
 function homeRecentNotesSection() {
-  const live = homeIsLive(), notes = state.daily.overview.recentNotes.slice(0, 3);
-  const body = notes.length ? `<div class="home-note-grid">${notes.map(note => `<button class="home-note-card" data-home-note="${escape(note.id)}"><strong>${escape(note.title || 'Sem título')}</strong><small>${escape(note.body || 'Página em branco')}</small><time>${note.updated ? formatDateTime(note.updated) : ''}</time></button>`).join('')}</div>` : '<p class="daily-empty">Suas próximas ideias aparecem aqui.</p>';
-  return homeStrip('notes', { icon: 'notes', label: 'Últimas notas' }, live ? `<button class="daily-link" data-home-view="notes">${actionLabel('list', 'Ver todas')}</button>` : '', body, 'daily-section home-card');
+  const live = homeIsLive(), pages = live ? state.todayPage.recent : recordedPages();
+  if (!pages.length) return '';
+  const rows = pages.map(page => `<button type="button" class="home-row home-recent" data-home-note="${escape(page.id)}"><strong>${page.type === 'boards' ? icon('boards') : ''}<span>${escape(page.title)}</span></strong><time datetime="${escape(page.updated)}" title="${escape(formatDateTime(page.updated))}">${shortDay(page.updated)}</time></button>`).join('');
+  return homeSection('notes', 'Recentes', live ? '<button type="button" class="home-link" data-home-view="notes">Ver todas</button>' : '', rows, 'home-recents');
 }

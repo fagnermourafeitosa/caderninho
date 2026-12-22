@@ -217,9 +217,12 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 /* day pages */
 .dayhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:6px}
-.dayhead .date{font:clamp(18px,2vw,24px) var(--hand);color:var(--ink);text-align:right}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.ro{display:inline-flex;align-items:center;font-size:12px;font-weight:400;border:1px dashed var(--muted);color:var(--muted);border-radius:4px;padding:1px 7px;margin-left:10px;vertical-align:5px}
+.dayhead .date{font:clamp(18px,2vw,24px) var(--hand);color:var(--ink)}
+.dayhead .days{font-size:13px;color:var(--muted);white-space:nowrap}
+.rem .more{margin-left:auto;font-size:12px;color:var(--muted)}
+.saved{float:right;width:170px;margin:0 0 8px 14px;padding:8px 10px;border:1px solid var(--muted);border-radius:4px;background:#fff9e7;font-size:13px;line-height:1.35}
+.saved small,.saved b{display:block}
+.saved small{font-size:11px;color:var(--muted)}
 .strip{border-top:1px solid var(--hairline);padding:9px 0 12px}
 .strip h3{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .strip h3 .fold{font-size:10px;color:var(--muted);width:12px}
@@ -236,7 +239,6 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .rem b{font-weight:400;color:#9a5b3c;border-bottom:1px dashed var(--hairline);height:fit-content}
 .nrow{display:flex;justify-content:space-between;gap:12px;font-size:14px;padding:5px 0;border-bottom:1px solid var(--shade)}
 .nrow small{color:var(--muted);font-size:12px}
-.ink-stamp{position:absolute;right:46px;bottom:58px;font:20px var(--hand);color:var(--muted);transform:rotate(-4deg)}
 
 /* board page */
 .pg-board .canvas{position:absolute;left:14px;right:0;top:186px;bottom:0;background-image:radial-gradient(var(--hairline) 1.1px,transparent 1.2px);background-size:18px 18px;border-top:1px solid var(--hairline)}
@@ -354,7 +356,6 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
   .tmodal{grid-template-columns:1fr;left:3%;right:3%}
   .tmodal .tside{display:none}
   .strip.st-last{display:none}
-  .pair{grid-template-columns:1fr}
   .postit{font-size:12px;height:76px;padding:6px}
   .postit[style*="top:226px"]{top:186px!important}
   .bt{font-size:20px}
@@ -363,7 +364,6 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
   .oval{top:196px;font-size:12px;height:56px}
   .kd .tpill{display:none}
   .rail{display:none}
-  .ink-stamp{display:none}
   .shots,.fine .cols2{grid-template-columns:1fr;gap:32px}
   .shots figure:nth-child(2){margin-top:0}
 }
@@ -444,11 +444,11 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
       </div>
       <div class="cap" data-for="8">
         <p>Todo dia começa com uma página que junta o que importa.</p>
-        <p class="small">Um espaço para escrever o dia, as conexões da última nota, os lembretes de hoje e a lista de tarefas mais recente.</p>
+        <p class="small">Cole um link e ele vira um cartão. O que você deixou ontem continua logo abaixo.</p>
       </div>
       <div class="cap" data-for="9">
-        <p>Os dias anteriores ficam guardados como estavam.</p>
-        <p class="small">O que estava agendado e as notas daquele dia. Um diário que você nunca precisou escrever.</p>
+        <p>Cada dia fica guardado, para você voltar quando quiser.</p>
+        <p class="small">O que você escreveu e guardou, o que estava agendado e as notas daquele dia.</p>
       </div>
       <div class="cap" data-for="10">
         <p>E quadros para as ideias que pedem espaço.</p>
@@ -548,19 +548,13 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
         </div>
 
         <div class="pg" data-page="hoje">
-          <div class="dayhead"><span></span><div class="date">quinta-feira, 1 de outubro</div></div>
-          <div class="strip"><h3><span class="fold">▾</span><svg class="i"><use href="#i-note"/></svg>Nota do dia</h3><div class="last"><p>Ligar para a marcenaria antes das 16h. Levar as medidas da parede da pia.</p></div></div>
-          <div class="pair">
-            <div class="strip st-last"><h3><span class="fold">▾</span><svg class="i"><use href="#i-note"/></svg>Conexões<span class="aside">Reforma da cozinha</span></h3>
-              <div class="rem">Pedir dois orçamentos</div>
-              <div class="rem">Ideias para a bancada</div>
-            </div>
-            <div class="strip"><h3><span class="fold">▾</span><svg class="i"><use href="#i-bell"/></svg>Lembretes de hoje</h3>
-              <div class="rem"><b>14:00</b>Revisar o planejamento</div>
-              <div class="rem"><b>16:00</b>Ligar para o eletricista</div>
-              <div class="rem"><b>18:00</b>Pausa para caminhar</div>
-            </div>
+          <div class="dayhead"><div class="date">Quinta-feira, 1 de outubro</div><span class="days">‹ Hoje ›</span></div>
+          <div class="rem"><b>14:00</b>Revisar o planejamento<span class="more">+ 2</span></div>
+          <div class="strip"><h3>Nota do dia<span class="aside">Ver todos os guardados</span></h3>
+            <div class="saved"><small>exemplo.com.br</small><b>Bancada de madeira: como cuidar</b><small>Abrir link ↗</small></div>
+            <div class="last"><p>Ligar para a marcenaria antes das 16h. Levar as medidas da parede da pia.</p></div>
           </div>
+          <div class="strip st-last"><h3>Ontem</h3><div class="last"><p>Tirar fotos da cozinha e guardar as referências de azulejo.</p></div></div>
           <div class="strip mini"><h3><span class="fold">▾</span><svg class="i"><use href="#i-kanban"/></svg>Reforma da cozinha<span class="aside">último pipeline · 2 finalizados de 6</span></h3>
             <div class="kb">
               <div class="kc"><h4>Backlog <i>2</i></h4><div class="kd">Trocar o rejunte da pia<small>12/09</small></div><div class="kd">Escolher a torneira<small>14/09</small></div></div>
@@ -573,16 +567,16 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
         </div>
 
         <div class="pg" data-page="ontem">
-          <div class="dayhead"><span class="ro">somente leitura</span><div class="date">quarta-feira, 30 de setembro</div></div>
-          <div class="strip"><h3><span class="fold">▾</span><svg class="i"><use href="#i-bell"/></svg>Lembretes<span class="aside">1 neste dia</span></h3>
+          <div class="dayhead"><div class="date">Quarta-feira, 30 de setembro</div><span class="days">‹ Hoje ›</span></div>
+          <div class="strip"><h3>Lembretes</h3>
             <div class="rem"><b>10:30</b>Reunião do condomínio</div>
           </div>
-          <div class="strip"><h3><span class="fold">▾</span><svg class="i"><use href="#i-note"/></svg>Notas do dia</h3>
+          <div class="strip"><h3>Nota do dia</h3><div class="last"><p>Tirar fotos da cozinha e guardar as referências de azulejo.</p></div></div>
+          <div class="strip"><h3>Recentes</h3>
             <div class="nrow">Reforma da cozinha<small>30/09, 09:40</small></div>
             <div class="nrow">Livros para a próxima leitura<small>30/09, 08:15</small></div>
             <div class="nrow">Uma ideia para o fim de semana<small>29/09, 21:02</small></div>
           </div>
-          <div class="ink-stamp">exatamente como estava</div>
         </div>
 
         <div class="pg pg-board" data-page="quadro">
@@ -631,7 +625,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
     </div>
     <div class="shots">
       <figure><img src="img/tarefa.webp" width="1307" height="1227" loading="lazy" alt="Tarefa aberta com detalhes em lista e tabela, uma imagem, comentários (um deles editado) e, ao lado, a etapa atual, o responsável, a data de criação e o histórico."><figcaption>Uma tarefa aberta, com os detalhes e a conversa.</figcaption></figure>
-      <figure><img src="img/pagina-do-dia.webp" width="1440" height="1543" loading="lazy" alt="Página do dia com a nota do dia, as conexões da última nota ao lado dos lembretes de hoje, as últimas notas e a lista de tarefas mais recente."><figcaption>A página do dia.</figcaption></figure>
+      <figure><img src="img/pagina-do-dia.webp" width="1440" height="1467" loading="lazy" alt="Página do dia com a data escrita à mão, o próximo lembrete em uma linha, a nota do dia com um link guardado como cartão com imagem, a nota de ontem logo abaixo e a lista de tarefas mais recente."><figcaption>A página do dia.</figcaption></figure>
     </div>
     <figure class="wide"><img src="img/quadro.webp" width="1440" height="1200" loading="lazy" alt="Quadro Ideias para o ateliê com post-its coloridos ligados por setas e um título escrito à mão."><figcaption>Um quadro com post-its e setas.</figcaption></figure>
   </section>

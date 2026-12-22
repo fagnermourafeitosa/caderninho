@@ -10,10 +10,10 @@ const {installSourceActions,sourceActions,sourceCommand,dueSourceActions}=requir
 const {installBoards,createEmptyBoard,boardsWithThumbnail}=require('./boards/infrastructure/sqlite-board-repository.cjs');
 const {installPipelines,createPipelineColumns}=require('./pipelines/infrastructure/sqlite-pipeline-schema.cjs');
 const {pipelineState}=require('./pipelines/infrastructure/pipeline-state.cjs');
-const {installDailyDrafts,dailyDraftState}=require('./daily-draft/infrastructure/sqlite-daily-draft-repository.cjs');
+const {installDailyDrafts}=require('./daily-draft/infrastructure/sqlite-daily-draft-repository.cjs'), {dailyDraftState}=require('./daily-draft/compose.cjs');
+const {todayPage}=require('./today-page/domain/today-page.cjs'), {savedCards}=require('./saved-cards/domain/saved-cards.cjs');
 const {installMediaLayout}=require('./media-layout/infrastructure/sqlite-layout-repository.cjs');
-const {initializeImportedLayout}=require('./media-layout/compose.cjs');
-const HOME_STRIPS=['draft','graph','reminders','notes','pipeline'];
+const {initializeImportedLayout,followText}=require('./media-layout/compose.cjs');
 const TYPES = ['notes', 'tasks', 'reminders', 'boards'];
 const text = (value, max = 500) => String(value ?? '').slice(0, max);
 const iso = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
@@ -168,12 +168,13 @@ class Store {
       selected[type] = notes.find(note => note.id === id && note.type === type && !note.trashed && note.notebookId===activeBook)?.id || notes.find(note => note.type === type && !note.trashed && note.notebookId===activeBook)?.id || null;
     }
     const { pipelines, trashTasks } = pipelineState(this);
-    const homeFolded = Object.fromEntries(HOME_STRIPS.map(strip => [strip, this.getSetting('home_fold_' + strip) === '1']));
+    const homeFolded = { pipeline: this.getSetting('home_fold_pipeline') === '1' };
     const days = this.db.prepare('SELECT day FROM daily_pages ORDER BY day DESC').all().map(row => row.day);
     const day = days.includes(this.getSetting('selected_day')) ? this.getSetting('selected_day') : today;
     const row = this.db.prepare('SELECT * FROM daily_pages WHERE day=?').get(day);
     const daily = { day, today, body: row.body, created:row.created,updated:row.updated, overview: JSON.parse(row.overview), days };
-    return { version: 2, sourceActions:sourceActions(this),trashSourceActions:sourceActions(this,true), notebooks:notebookState(this),activeNotebook:activeBook,notebookColors:COLORS, categories, daily, dailyDraft:dailyDraftState(this,activeBook,today), notes, pipelines, trashTasks, homeFolded, selected, trashCuts: cuts.filter(cut => cut.trashed && notes.some(note => note.id === cut.noteId && !note.trashed)), activeView: this.getSetting('active_view') || 'home', sidebarCollapsed: this.getSetting('sidebar_collapsed') === '1', storagePath: this.file };
+    const {dailyDraft,dailyNoteIds}=dailyDraftState(this,activeBook), notebooks=notebookState(this), {reminders}=JSON.parse(this.db.prepare('SELECT overview FROM daily_pages WHERE day=?').get(today).overview);
+    return { version: 2, sourceActions:sourceActions(this),trashSourceActions:sourceActions(this,true), notebooks,activeNotebook:activeBook,notebookColors:COLORS, categories, daily, dailyDraft, todayPage:todayPage({reminders,notes,notebooks,activeNotebook:activeBook,dailyNoteIds}), savedCards:savedCards({notes,activeNotebook:activeBook}), notes, pipelines, trashTasks, homeFolded, selected, trashCuts: cuts.filter(cut => cut.trashed && notes.some(note => note.id === cut.noteId && !note.trashed)), activeView: this.getSetting('active_view') || 'home', sidebarCollapsed: this.getSetting('sidebar_collapsed') === '1', storagePath: this.file };
   }
   note(id, type) {
     const note = this.db.prepare('SELECT * FROM notes WHERE id=?').get(id);
@@ -233,16 +234,15 @@ class Store {
         case 'cut:trash': { this.cut(input.id); this.db.prepare('UPDATE cuts SET trashed=1,deleted_at=?,updated_at=? WHERE id=?').run(stamp,stamp,input.id); event(this,'cut',input.id,'trash',stamp); this.db.prepare('UPDATE notes SET updated=? WHERE id=?').run(stamp,this.cut(input.id).note_id); break; }
         case 'cut:restore': { const cut = this.cut(input.id), note = this.note(cut.note_id); if (note.trashed) throw new Error('Restaure a nota primeiro.'); this.db.prepare('UPDATE cuts SET trashed=0,deleted_at=NULL,updated_at=? WHERE id=?').run(stamp,cut.id); event(this,'cut',cut.id,'restore',stamp); this.db.prepare('UPDATE notes SET updated=? WHERE id=?').run(stamp,note.id); this.select(note); break; }
         case 'cut:purge': { const cut = this.cut(input.id); if (!cut.trashed) throw new Error('Mova o recorte para a lixeira primeiro.'); event(this,'cut',cut.id,'purge',stamp); this.db.prepare('DELETE FROM cuts WHERE id=?').run(cut.id); break; }
-        case 'home:fold': {
-          if (!HOME_STRIPS.includes(input.strip) || typeof input.folded !== 'boolean') throw new Error('Faixa inválida.');
-          this.setSetting('home_fold_' + input.strip, input.folded ? '1' : '0'); break;
-        }
+        case 'home:fold':
+          if (input.strip !== 'pipeline' || typeof input.folded !== 'boolean') throw new Error('Faixa inválida.');
+          this.setSetting('home_fold_pipeline', input.folded ? '1' : '0'); break;
         case 'ui:sidebar': {
           if (typeof input.collapsed !== 'boolean') throw new Error('Estado do menu inválido.');
           this.setSetting('sidebar_collapsed', input.collapsed ? '1' : '0'); break;
         }
         case 'view:select': {
-          if (![...TYPES, 'archive', 'home', 'notebooks', 'settings'].includes(input.view)) throw new Error('Seção inválida.');
+          if (![...TYPES, 'archive', 'home', 'saved', 'notebooks', 'settings'].includes(input.view)) throw new Error('Seção inválida.');
           this.setSetting('active_view', input.view); if (input.view === 'home') this.setSetting('selected_day', this.dayKey()); break;
         }
         case 'note:create': {
@@ -262,11 +262,9 @@ class Store {
           const body=Object.hasOwn(input,'editorDoc')&&doc?pageDocument.text(doc):Object.hasOwn(input,'body')?text(input.body,200000):note.body;
           if(doc&&!Object.hasOwn(input,'editorDoc')) doc=pageDocument.reconcile(doc,body);
           if (note.trashed) throw new Error('Restaure a nota antes de editar.');
-          this.db.prepare('UPDATE notes SET title=?,body=?,updated=? WHERE id=?').run(
-            Object.hasOwn(input, 'title') ? text(input.title, 160) : note.title,
-            body, stamp, note.id
-          );
-          this.db.prepare('UPDATE notes SET editor_document=? WHERE id=?').run(doc?JSON.stringify(doc):null,note.id);
+          this.db.prepare('UPDATE notes SET title=?,body=?,updated=?,editor_document=? WHERE id=?').run(Object.hasOwn(input, 'title') ? text(input.title, 160) : note.title, body, stamp, doc?JSON.stringify(doc):null, note.id);
+          // An undo that restored the places of the cards sends cardsPlaced: they already refer to the new text.
+          if(note.type==='notes'&&!input.cardsPlaced) followText(this,{noteId:note.id,before:{editorDoc:note.editor_document?JSON.parse(note.editor_document):null,body:note.body},after:{editorDoc:doc,body}});
           if(Object.hasOwn(input,'body')||Object.hasOwn(input,'editorDoc')) syncCategories(this,note.id,stamp,Number.isInteger(input.categoryCursor)?input.categoryCursor:null);
           break;
         }

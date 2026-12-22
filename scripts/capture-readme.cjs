@@ -76,7 +76,6 @@ app.whenReady().then(async()=>{
   const indexRelated=async()=>{if(lexical)return;await related.scheduler.runNow();if(related.scheduler.status!=='ready')throw new Error(related.scheduler.error||'Related indexing failed');};
   ipcMain.handle('related:query',(_event,id)=>lexical?lexicalQuery(id):related.useCases.queryRelated(id));
   ipcMain.handle('related:retry',()=>indexRelated());
-  ipcMain.handle('related:refresh',()=>indexRelated());
   await indexRelated();
   ipcMain.handle('notebook:state',()=>store.snapshot());
   ipcMain.handle('notebook:action',(_event,name,input)=>command(name,input));
@@ -100,6 +99,7 @@ app.whenReady().then(async()=>{
     if(only)await win.webContents.executeJavaScript("document.querySelector('#capture-only')?.remove()");
   };
   const open=(id,extra='')=>`(async()=>{document.querySelector('dialog[open]')?.close();const type=${JSON.stringify(store.snapshot().notes.find(note=>note.id===id).type)};await window.notebook.action('view:select',{view:type});state=await window.notebook.action('note:select',{id:${JSON.stringify(id)}});view=type;render();getSelection().removeAllRanges();hideEditorMenus();${extra}})()`;
+  let scenery=null;
   const pipelinesOnly=flag('--pipelines-only'),featuresOnly=flag('--features-only');
   if(!featuresOnly&&!pipelinesOnly) {
   win.setSize(1080,900);
@@ -172,7 +172,7 @@ app.whenReady().then(async()=>{
   const art=new BrowserWindow({width:720,height:460,frame:false,show:false,webPreferences:{contextIsolation:true,sandbox:true}});
   const svg=fs.readFileSync(path.join(root,'docs','demo','serra.svg'),'utf8');
   await art.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<style>html,body{margin:0;width:100%;height:100%}svg{width:100%;height:100%;display:block}</style>'+svg));await pause(150);
-  const blobId=media.image((await art.webContents.capturePage()).toPNG());art.destroy();
+  const blobId=scenery=media.image((await art.webContents.capturePage()).toPNG());art.destroy();
   const collage=create('notes','Um fim de semana na serra');
   command('note:update',{id:collage,editorDoc:[block('paragraph','Um lugar para respirar, caminhar e voltar com boas histórias.'),block('paragraph','Guardar as paisagens que quero conhecer. A viagem começa pelas referências.'),block('paragraph',''),block('h2','Levar na mochila'),block('bullet','Água, uma câmera e um caderno.'),block('bullet','Uma manhã livre para explorar.'),block('paragraph','Escolher uma trilha curta, sair cedo e fazer uma pausa no mirante.'),block('paragraph','Deixar o roteiro por perto. O resto pode ser descoberta.')]});
   command('category:attach',{noteId:collage,name:'viagem'});
@@ -197,12 +197,18 @@ app.whenReady().then(async()=>{
   store.now=()=>new Date('2026-10-01T13:05:00-03:00').getTime();
   command('note:update',{id:collage,body:store.snapshot().notes.find(note=>note.id===collage).body});
   }
-  // The daily note on the home page (spec 012), written in the active notebook.
+  // The home page (spec 023): yesterday's text below today's, which has a saved link.
+  at('2026-09-30T18:00:00-03:00');
+  const yesterday=createDailyDraftUseCases({store}).startDailyDraft({notebookId:book}).noteId;
+  command('note:update',{id:yesterday,editorDoc:[block('paragraph','Fotografar a parede da janela à tarde, com a luz de lado.'),block('bullet','Perguntar o prazo da entrega da bancada.')]});
+  at('2026-10-01T13:05:00-03:00');
   const daily=createDailyDraftUseCases({store}).startDailyDraft({notebookId:book}).noteId;
   command('note:update',{id:daily,editorDoc:[block('paragraph','Ateliê: ligar para a marcenaria e pedir o orçamento da bancada de madeira.'),block('bullet','Separar as referências de cor para a parede verde-clara.'),block('bullet','Escolher a luminária e medir a prateleira da janela.')]});
   command('category:attach',{noteId:daily,name:'projeto'});
+  command('cut:create',{id:'saved-link',noteId:daily,kind:'link',url:'https://example.org/bancadas',title:'Bancadas de madeira'});
+  command('cut:preview',{id:'saved-link',title:'Bancadas de madeira: escolha e cuidado',description:'Madeiras, acabamentos e o que perguntar antes de encomendar.',status:'ready',...(scenery&&{blobId:scenery})});
   await indexRelated();
-  win.setSize(1400,1500);
+  win.setSize(1080,1100);
   await capture('pagina-do-dia.png',"(async()=>{document.querySelector('#related-dialog')?.close();document.querySelector('dialog[open]')?.close();state=await window.notebook.action('view:select',{view:'home'});view='home';render();await new Promise(resolve=>setTimeout(resolve,800));})()");
   if(!pipelinesOnly){
   win.setSize(1080,900);

@@ -29,7 +29,9 @@ function renderImageBlock(block, index) {
 
 const emptyParagraph = () => ({ id: pageDocument.id(), type: 'paragraph', runs: pageDocument.plainRuns('') });
 
-function createTaskEditor(host, { doc = [], label, placeholder = '', onChange = () => {}, attachImages }) {
+// `onMedia` (spec 023) receives pasted or dropped files and addresses pasted alone, in place of `attachImages`.
+// `onRender` runs after the lines are drawn again, to put back what is not part of the text.
+function createTaskEditor(host, { doc = [], label, placeholder = '', onChange = () => {}, onRender = () => {}, attachImages, onMedia = null }) {
   host.className = 'note-body collage-editor task-editor'; host.contentEditable = 'true'; host.dataset.structured = 'true';
   host.setAttribute('aria-label', label); host.dataset.placeholder = placeholder;
   const history = new EditHistory({ title: '', body: pageDocument.text(doc), editorDoc: doc });
@@ -42,6 +44,7 @@ function createTaskEditor(host, { doc = [], label, placeholder = '', onChange = 
       try { host.replaceChildren(...(next.length ? next : [emptyParagraph()]).map((block, index) => renderDocumentBlock(block, index))); }
       finally { renderingTaskEditor = false; }
       host.classList.toggle('is-empty', pageDocument.text(read()).trim() === '' && !host.querySelector('.image-block,.table-block'));
+      onRender();
     },
     changed() {
       const next = read();
@@ -59,6 +62,7 @@ function createTaskEditor(host, { doc = [], label, placeholder = '', onChange = 
     redo() { session.step('redo'); },
     // Images go right after the given line (or at the end) and the editor saves like any edit.
     async insertImages(files, afterLine = null) {
+      if (onMedia) { onMedia({ files: [...files], line: afterLine }); return; }
       const images = [...files].filter(file => /^image\/(png|jpeg|gif|webp)$/.test(file.type));
       if (!images.length) { if (files.length) toast('Use imagens PNG, JPEG, GIF ou WebP.'); return; }
       try {
@@ -70,7 +74,7 @@ function createTaskEditor(host, { doc = [], label, placeholder = '', onChange = 
       } catch (error) { toast(error.message.replace(/^Error invoking remote method '[^']+': Error: /, '')); }
     },
     pickImage(afterLine = null) {
-      const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/png,image/jpeg,image/gif,image/webp'; input.multiple = true;
+      const input = document.createElement('input'); input.type = 'file'; input.accept = onMedia ? 'image/png,image/jpeg,image/webp,application/pdf' : 'image/png,image/jpeg,image/gif,image/webp'; input.multiple = true;
       input.onchange = () => session.insertImages(input.files, afterLine);
       input.click();
     },
@@ -82,17 +86,21 @@ function createTaskEditor(host, { doc = [], label, placeholder = '', onChange = 
   host.onkeydown = handleWritingKey;
   host.oninput = () => session.changed();
   // Files dropped or pasted here belong to the task; they never reach the note behind the modal.
-  host.ondragover = event => { if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); event.stopPropagation(); host.classList.add('drop-active'); } };
+  host.ondragover = event => { if (event.dataTransfer.types.includes('Files') || (onMedia && event.dataTransfer.types.includes('text/uri-list'))) { event.preventDefault(); event.stopPropagation(); host.classList.add('drop-active'); } };
   host.ondragleave = () => host.classList.remove('drop-active');
   host.ondrop = event => {
     host.classList.remove('drop-active');
-    if (!event.dataTransfer.files.length) return;
+    const address = onMedia && !event.dataTransfer.files.length && cutUrl(event.dataTransfer.getData('text/uri-list').split('\n').find(line => line && !line.startsWith('#')) || '');
+    if (!event.dataTransfer.files.length && !address) return;
     event.preventDefault(); event.stopPropagation();
-    session.insertImages(event.dataTransfer.files, event.target.closest?.('.writing-line'));
+    const line = event.target.closest?.('.writing-line') || (onMedia && [...host.querySelectorAll('.writing-line')].find(item => event.clientY < item.getBoundingClientRect().bottom)) || null;
+    if (address) onMedia({ url: address, line }); else session.insertImages(event.dataTransfer.files, line);
   };
   host.onpaste = event => {
     event.stopPropagation();
     if (event.clipboardData.files.length) { event.preventDefault(); session.insertImages(event.clipboardData.files, getSelection().anchorNode?.parentElement?.closest('.writing-line')); return; }
+    const address = onMedia && cutUrl(event.clipboardData.getData('text/plain'));
+    if (address) { event.preventDefault(); onMedia({ url: address, line: getSelection().anchorNode?.parentElement?.closest('.writing-line') }); return; }
     if (event.target.closest('.table-cell-text')) { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')); return; }
     if (getSelection().anchorNode?.parentElement?.closest('.writing-line')) { event.preventDefault(); focusedTaskEditor = session; pasteWritingText(event.clipboardData.getData('text/plain')); }
   };

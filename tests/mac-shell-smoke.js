@@ -60,7 +60,7 @@
   const notesCommands = window.availableNoteCommands;
   // Home: correct casing and plurals.
   state = await window.notebook.action('view:select', { view: 'home' }); view = 'home'; render(); await wait(50);
-  const homeHeights = heights('.view-toolbar .toolbar-primary, #daily-select, #global-search-toggle');
+  const homeHeights = heights('.view-toolbar .toolbar-primary, #global-search-toggle');
   assert(homeHeights.length >= 2 && homeHeights.every(value => value === 34), 'Botões do topo da home com 34px: ' + homeHeights.join());
   const date = document.querySelector('.daily-date');
   assert(getComputedStyle(date).textTransform === 'none' && !/ De /.test(date.textContent), 'Data em caixa portuguesa');

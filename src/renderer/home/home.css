@@ -1,0 +1,77 @@
+/* Home page (specs 022 and 023): the date line, the reminder line and one sheet of days on the paper, without boxes, and the kanban below. */
+.home-date-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;flex-shrink:0;padding-bottom:10px;margin-bottom:14px;border-bottom:1px solid var(--hairline)}
+.home-date{position:relative;min-width:0;border-radius:6px}
+.daily-date{margin:0;font:var(--text-title)/1.3 var(--hand-font);letter-spacing:0;color:var(--ink);text-transform:none}
+/* The native day menu lies over the date, invisible: a click or the keyboard opens it. */
+.home-date select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font:var(--text-control) var(--body-font);-webkit-app-region:no-drag}
+.home-date:hover{background:var(--hover)}
+.home-date:has(select:focus-visible){outline:2px solid #ae772f;outline-offset:3px}
+.home-days{display:flex;align-items:center;gap:2px;font:var(--text-control)/1.35 var(--body-font);color:var(--muted)}
+.home-days button{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:6px}
+.home-days button:not(:disabled):hover{background:var(--hover);color:var(--ink)}
+.home-days .small-icon{width:16px;height:16px}
+#daily-next .small-icon{transform:rotate(180deg)}
+
+/* The page scrolls as a whole and never sideways. The inset keeps focus rings from being cut at the left edge. */
+.daily-overview{flex:1;min-height:0;margin-left:-5px;padding:0 5px;overflow:hidden auto;scrollbar-width:none;scrollbar-color:var(--paper-shade) transparent;cursor:default;container-type:inline-size}
+.daily-overview:hover{scrollbar-width:thin}
+
+.home-sheet{min-width:0;margin-bottom:22px}
+
+.home-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.home-heading h2{min-width:0;overflow-wrap:anywhere;font:600 var(--text-control)/1.35 var(--body-font);color:var(--muted)}
+.home-links{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:2px 14px}
+.home-link{flex:none;padding:0;border-radius:3px;font:var(--text-meta)/1.5 var(--body-font);color:var(--muted)}
+.home-link:not(:disabled):hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.home-empty{font:var(--text-control)/1.5 var(--body-font);color:var(--muted);padding:4px 0}
+
+/* The days are written straight on the paper and grow with the text and its cards. */
+.home-written .task-editor,.home-written .task-editor:hover,.home-written .task-editor:focus-within{width:100%;min-height:0;margin:0;padding:0;overflow:visible;background:transparent;border:0;border-radius:0;cursor:text}
+.home-written .task-editor.drop-active{outline:1.5px dashed var(--muted);outline-offset:3px;background:#f8d98533}
+.home-written .task-editor .writing-line{font-size:var(--text-writing);line-height:1.6}
+.home-written .task-editor.is-empty::before{left:0;top:0;font-size:var(--text-writing);line-height:1.6}
+.home-draft .task-editor,.home-draft .task-editor:hover,.home-draft .task-editor:focus-within{min-height:120px}
+.home-written .task-editor.is-empty:has(.media-card-group)::before{content:none}
+.home-written+.home-written,#home-days-strip:not(:empty){margin-top:18px;padding-top:12px;border-top:1px solid var(--hairline)}
+.home-day-body{margin:0 -4px;padding:0 4px;outline:none}
+/* A long previous day fades out at the cut; the button below it opens the rest. */
+.home-day-body.is-closed{max-height:320px;overflow:hidden}
+.home-day-body.is-long{mask-image:linear-gradient(#000 270px,transparent)}
+[data-home-all]{margin-top:6px}
+[data-home-older]{display:block;margin-top:14px}
+
+.home-row{display:flex;align-items:baseline;gap:10px;width:100%;padding:6px 0;border-radius:4px;text-align:left}
+.home-row:hover{background:var(--hover)}
+.home-row strong{font:var(--text-secondary)/1.4 var(--body-font);overflow-wrap:anywhere}
+.home-row time{flex:none;font:var(--text-meta)/1.4 var(--body-font);color:var(--muted)}
+.home-recents{margin-top:18px;padding-top:12px;border-top:1px solid var(--hairline)}
+.home-recent{justify-content:space-between}
+.home-recent strong{display:flex;align-items:center;gap:6px;min-width:0}
+.home-recent strong span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-recent .small-icon{width:16px;height:16px;flex:none}
+.home-reminder time{min-width:36px;color:#914a34}
+.home-reminder strong{min-width:0}
+.home-reminder small{flex:none;max-width:45%;font:var(--text-meta)/1.4 var(--body-font);color:var(--muted);overflow-wrap:anywhere}
+.home-reminder-line{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;padding-bottom:6px;border-bottom:1px solid var(--hairline)}
+.home-reminder-line>div{flex:1;min-width:0}
+.home-reminder-line>div:empty{display:none}
+.home-reminder-line .home-link{padding:5px 0}
+
+/* The kanban (spec 008) keeps its own heading and is the only section that folds. */
+.home-strip{min-width:0;margin-bottom:18px;padding-top:6px;border-top:1px solid var(--line)}
+.home-strip-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin-bottom:6px;padding-bottom:6px}
+.home-strip-heading h2{display:flex;flex:1 1 auto;align-items:center;gap:8px;min-width:0;font:19px var(--body-font)}
+.home-strip-heading h2>.small-icon{width:27px;height:27px;flex:none}
+.home-strip-heading h2>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-strip-heading .strip-meta{display:flex;flex:1;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 10px;min-width:0;font:var(--text-meta) var(--body-font);color:var(--muted)}
+.strip-fold{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;flex:none}
+.strip-fold:hover{background:var(--hover)}
+.strip-fold svg{width:15px;height:15px;transform:rotate(180deg);transition:transform .15s}
+.strip-fold svg.chevron-open{transform:rotate(-90deg)}
+.daily-link{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:5px 0;border-bottom:1px dashed var(--line);border-radius:5px;font:var(--text-control)/1.35 var(--body-font);color:var(--ink);white-space:nowrap}
+.daily-link:hover{background:var(--hover)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.daily-link:hover>.small-icon:first-child{animation:toolbar-icon-wobble .28s ease-out}}
+.home-pipeline-empty{display:flex;align-items:center;gap:14px;color:var(--muted)}
+.home-pipeline-empty p{margin:0}
+#home-kanban{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){.strip-fold svg{transition:none}}

@@ -65,7 +65,7 @@ function render() {
   });
   $('#footer-label').textContent = ''; delete $('#footer-label').dataset.connections;
   $('#page-number').textContent = '';
-  if (view === 'notebooks') renderNotebooks(); else if (view === 'home') renderHome(); else if (view === 'archive') renderTrash(); else if (view === 'settings') renderSettings(); else if (view === 'reminders' && !reminderEditor) renderReminderCalendar(); else if (indexLabels[view] && showingIndex()) renderIndex(); else renderPage();
+  if (view === 'notebooks') renderNotebooks(); else if (view === 'home') renderHome(); else if (view === 'saved') renderSaved(); else if (view === 'archive') renderTrash(); else if (view === 'settings') renderSettings(); else if (view === 'reminders' && !reminderEditor) renderReminderCalendar(); else if (indexLabels[view] && showingIndex()) renderIndex(); else renderPage();
   syncNoteCommands();
   $('#save-state').title = `Salvamento automático em ${state.storagePath}`;
   refreshRelatedSoon();
@@ -161,7 +161,7 @@ async function turn(name, input = {}) {
 }
 async function createNote() {
   if(view==='notebooks') {openNotebookDialog();return;}
-  const type = view === 'home' || view === 'settings' ? 'notes' : view === 'archive' ? (trashType === 'cards' ? 'tasks' : trashType) : view;
+  const type = ['home', 'saved', 'settings'].includes(view) ? 'notes' : view === 'archive' ? (trashType === 'cards' ? 'tasks' : trashType) : view;
   const day = type === 'reminders' && !reminderEditor ? calendarDay : null;
   if (await turn('note:create', { type })) {
     if (day) {
