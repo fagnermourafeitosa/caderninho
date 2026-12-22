@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://fagnermourafeitosa.github.io/caderninho/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Caderninho: notas que viram tarefas sem perder o contexto, ao lado de uma nota com tarefas na margem.">
+<meta property="og:image:alt" content="Caderninho: notas que viram tarefas sem perder o contexto, ao lado da página do dia com um vídeo do YouTube guardado como cartão.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Caderninho · Suas notas, tarefas e quadros, tudo conectado">
 <meta name="twitter:description" content="Um caderno para o Mac, feito para quem escreve em português.">
@@ -221,7 +221,9 @@ svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .dayhead .days{font-size:13px;color:var(--muted);white-space:nowrap}
 .rem .more{margin-left:auto;font-size:12px;color:var(--muted)}
 .saved{float:right;width:170px;margin:0 0 8px 14px;padding:8px 10px;border:1px solid var(--muted);border-radius:4px;background:#fff9e7;font-size:13px;line-height:1.35}
-.saved small,.saved b{display:block}
+.saved small,.saved b,.saved img{display:block}
+.saved img{width:100%;height:auto;margin-bottom:6px;border-radius:2px}
+.strip:has(.saved){display:flow-root}
 .saved small{font-size:11px;color:var(--muted)}
 .strip{border-top:1px solid var(--hairline);padding:9px 0 12px}
 .strip h3{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;margin:0 0 8px}
@@ -551,8 +553,8 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
           <div class="dayhead"><div class="date">Quinta-feira, 1 de outubro</div><span class="days">‹ Hoje ›</span></div>
           <div class="rem"><b>14:00</b>Revisar o planejamento<span class="more">+ 2</span></div>
           <div class="strip"><h3>Nota do dia<span class="aside">Ver todos os guardados</span></h3>
-            <div class="saved"><small>exemplo.com.br</small><b>Bancada de madeira: como cuidar</b><small>Abrir link ↗</small></div>
-            <div class="last"><p>Ligar para a marcenaria antes das 16h. Levar as medidas da parede da pia.</p></div>
+            <div class="saved"><img src="img/video-go.webp" width="297" height="167" alt=""><small>www.youtube.com</small><b>Go Programming - Full Course</b></div>
+            <div class="last"><p>Ver este vídeo de Go hoje à noite, com calma.</p><p>Ligar para a marcenaria antes das 16h.</p></div>
           </div>
           <div class="strip st-last"><h3>Ontem</h3><div class="last"><p>Tirar fotos da cozinha e guardar as referências de azulejo.</p></div></div>
           <div class="strip mini"><h3><span class="fold">▾</span><svg class="i"><use href="#i-kanban"/></svg>Reforma da cozinha<span class="aside">último pipeline · 2 finalizados de 6</span></h3>
@@ -625,7 +627,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-s
     </div>
     <div class="shots">
       <figure><img src="img/tarefa.webp" width="1307" height="1227" loading="lazy" alt="Tarefa aberta com detalhes em lista e tabela, uma imagem, comentários (um deles editado) e, ao lado, a etapa atual, o responsável, a data de criação e o histórico."><figcaption>Uma tarefa aberta, com os detalhes e a conversa.</figcaption></figure>
-      <figure><img src="img/pagina-do-dia.webp" width="1440" height="1467" loading="lazy" alt="Página do dia com a data escrita à mão, o próximo lembrete em uma linha, a nota do dia com um link guardado como cartão com imagem, a nota de ontem logo abaixo e a lista de tarefas mais recente."><figcaption>A página do dia.</figcaption></figure>
+      <figure><img src="img/pagina-do-dia.webp" width="1440" height="1467" loading="lazy" alt="Página do dia com a data escrita à mão, o próximo lembrete em uma linha, a nota do dia com um vídeo do YouTube guardado como cartão com a capa, a nota de ontem logo abaixo e a lista de tarefas mais recente."><figcaption>A página do dia.</figcaption></figure>
     </div>
     <figure class="wide"><img src="img/quadro.webp" width="1440" height="1200" loading="lazy" alt="Quadro Ideias para o ateliê com post-its coloridos ligados por setas e um título escrito à mão."><figcaption>Um quadro com post-its e setas.</figcaption></figure>
   </section>
